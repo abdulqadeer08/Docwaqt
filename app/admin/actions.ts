@@ -84,7 +84,7 @@ export async function createDoctor(formData: FormData) {
   }
 
   revalidatePath("/admin/doctors");
-  redirect("/admin/doctors?success=added");
+  return { success: true };
 }
 
 export async function updateDoctor(id: string, formData: FormData) {
@@ -92,6 +92,7 @@ export async function updateDoctor(id: string, formData: FormData) {
 
   const qualifications = formData.getAll("qualifications[]") as string[];
   const languages = formData.getAll("languages[]") as string[];
+  const is_verified = formData.get("is_verified") === "true";
 
   const payload = {
     full_name: formData.get("full_name") as string,
@@ -100,16 +101,28 @@ export async function updateDoctor(id: string, formData: FormData) {
     experience_years: formData.get("experience_years") ? parseInt(formData.get("experience_years") as string) : null,
     pmdc_number: (formData.get("pmdc_number") as string) || null,
     photo_url: (formData.get("photo_url") as string) || null,
-    is_verified: formData.get("is_verified") === "true",
+    is_verified,
     qualifications,
     languages,
   };
 
+  // Get existing doctor to check user_id
+  const { data: existingDoc } = await supabase.from("doctors").select("user_id, is_verified").eq("id", id).single();
+
   const { error } = await supabase.from("doctors").update(payload).eq("id", id);
   if (error) return { error: error.message };
 
+  // Grant role if verified and user_id exists
+  if (is_verified && existingDoc?.user_id && !existingDoc.is_verified) {
+    await supabase.from("user_roles").upsert({
+      user_id: existingDoc.user_id,
+      role: "doctor_admin"
+    }, { onConflict: "user_id" });
+  }
+
   revalidatePath("/admin/doctors");
-  redirect("/admin/doctors?success=updated");
+  revalidatePath("/admin/profile");
+  return { success: true };
 }
 
 export async function deleteDoctor(id: string) {
@@ -123,44 +136,56 @@ export async function deleteDoctor(id: string) {
 
 // ── Schedules ─────────────────────────────────────────────────────────────────
 
-export async function createSchedule(formData: FormData) {
-  const supabase = createServiceClient();
+export type ActionResponse = { success?: boolean; error?: string };
 
-  const payload = {
-    doctor_id: formData.get("doctor_id") as string,
-    hospital_id: formData.get("hospital_id") as string,
-    day_of_week: parseInt(formData.get("day_of_week") as string),
-    start_time: (formData.get("start_time") as string) + ":00",
-    end_time: (formData.get("end_time") as string) + ":00",
-    slot_type: formData.get("slot_type") as string,
-    is_active: formData.get("is_active") === "true",
-  };
+export async function createSchedule(formData: FormData): Promise<ActionResponse> {
+  try {
+    const supabase = createServiceClient();
+    
+    const scheduleData = {
+      doctor_id: formData.get("doctor_id") as string,
+      clinic_name: formData.get("clinic_name") as string,
+      address: formData.get("address") as string,
+      day_of_week: parseInt(formData.get("day_of_week") as string),
+      start_time: formData.get("start_time") as string,
+      end_time: formData.get("end_time") as string,
+      slot_type: formData.get("slot_type") as string,
+      is_active: formData.get("is_active") === "true",
+    };
 
-  const { error } = await supabase.from("doctor_schedules").insert(payload);
-  if (error) return { error: error.message };
+    const { error } = await supabase.from("doctor_schedules").insert(scheduleData);
+    if (error) return { error: error.message };
 
-  revalidatePath("/admin/schedules");
-  redirect("/admin/schedules?success=added");
+    revalidatePath("/admin/schedules");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message };
+  }
 }
 
-export async function updateSchedule(id: string, formData: FormData) {
-  const supabase = createServiceClient();
+export async function updateSchedule(id: string, formData: FormData): Promise<ActionResponse> {
+  try {
+    const supabase = createServiceClient();
+    
+    const scheduleData = {
+      doctor_id: formData.get("doctor_id") as string,
+      clinic_name: formData.get("clinic_name") as string,
+      address: formData.get("address") as string,
+      day_of_week: parseInt(formData.get("day_of_week") as string),
+      start_time: formData.get("start_time") as string,
+      end_time: formData.get("end_time") as string,
+      slot_type: formData.get("slot_type") as string,
+      is_active: formData.get("is_active") === "true",
+    };
 
-  const payload = {
-    doctor_id: formData.get("doctor_id") as string,
-    hospital_id: formData.get("hospital_id") as string,
-    day_of_week: parseInt(formData.get("day_of_week") as string),
-    start_time: (formData.get("start_time") as string) + ":00",
-    end_time: (formData.get("end_time") as string) + ":00",
-    slot_type: formData.get("slot_type") as string,
-    is_active: formData.get("is_active") === "true",
-  };
+    const { error } = await supabase.from("doctor_schedules").update(scheduleData).eq("id", id);
+    if (error) return { error: error.message };
 
-  const { error } = await supabase.from("doctor_schedules").update(payload).eq("id", id);
-  if (error) return { error: error.message };
-
-  revalidatePath("/admin/schedules");
-  redirect("/admin/schedules?success=updated");
+    revalidatePath("/admin/schedules");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message };
+  }
 }
 
 export async function deleteSchedule(id: string) {
@@ -194,3 +219,51 @@ export async function deleteReview(id: string) {
   if (error) return { error: error.message };
   revalidatePath("/admin/reviews");
 }
+
+// ── Admin User Roles (super_admin only) ──────────────────────────────────────
+
+export async function assignAdminRole(formData: FormData): Promise<void> {
+  const supabase = createServiceClient();
+
+  const email = formData.get("email") as string;
+  const role = formData.get("role") as string;
+
+  if (!email || !role) {
+    redirect("/admin/users?error=" + encodeURIComponent("Email aur role zaroori hain."));
+  }
+
+  // 1. Get user ID from Auth (Admin API requires service role)
+  const { data: usersData, error: usersError } = await supabase.auth.admin.listUsers();
+  if (usersError || !usersData?.users) {
+    redirect("/admin/users?error=" + encodeURIComponent("Users fetch karne mein masla hua."));
+  }
+
+  const user = usersData.users.find(u => u.email === email);
+  if (!user) {
+    redirect("/admin/users?error=" + encodeURIComponent("User nahi mila. Pehle signup zaroori hai."));
+  }
+
+  // 2. Upsert role
+  const { error } = await supabase.from("user_roles").upsert({
+    user_id: user.id,
+    role,
+  }, { onConflict: "user_id" });
+
+  if (error) {
+    redirect("/admin/users?error=" + encodeURIComponent(error.message));
+  }
+
+  revalidatePath("/admin/users");
+  redirect("/admin/users?success=added");
+}
+
+export async function removeAdminRole(userId: string): Promise<void> {
+  const supabase = createServiceClient();
+  const { error } = await supabase.from("user_roles").delete().eq("user_id", userId);
+  if (error) {
+    redirect("/admin/users?error=" + encodeURIComponent(error.message));
+  }
+  revalidatePath("/admin/users");
+  redirect("/admin/users?success=deleted");
+}
+

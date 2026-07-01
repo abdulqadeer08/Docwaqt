@@ -1,26 +1,45 @@
 import { createClient } from "@/lib/supabase/server";
 import { ReviewActions } from "@/components/admin/ReviewActions";
 import { formatRelativeDate } from "@/lib/utils";
+import { getSession } from "@/lib/auth";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Reviews — Admin" };
 
 export default async function AdminReviewsPage() {
+  const session = await getSession();
   const supabase = await createClient();
 
-  const { data: reviews, error } = await supabase
+  let query = supabase
     .from("reviews")
     .select(`id, rating, comment, is_approved, created_at, doctor:doctors(full_name, specialty)`)
     .order("is_approved", { ascending: true }) // pending first
     .order("created_at", { ascending: false });
 
+  if (session?.role === "doctor_admin") {
+    const { data: doctor } = await supabase
+      .from("doctors")
+      .select("id")
+      .eq("user_id", session.id)
+      .single();
+    
+    if (doctor) {
+      query = query.eq("doctor_id", doctor.id);
+    }
+  }
+
+  const { data: reviews, error } = await query;
+
   const pending = reviews?.filter((r) => !r.is_approved) ?? [];
   const approved = reviews?.filter((r) => r.is_approved) ?? [];
+  const isSuperAdmin = session?.role === "super_admin";
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Reviews</h1>
+        <h1 className="text-2xl font-bold text-gray-900">
+          {isSuperAdmin ? "Reviews" : "My Reviews"}
+        </h1>
         <p className="text-sm text-gray-500 mt-0.5">
           {pending.length} pending · {approved.length} approved
         </p>
@@ -56,7 +75,7 @@ export default async function AdminReviewsPage() {
                     <p className="text-sm text-gray-400 italic">Koi comment nahi</p>
                   )}
                 </div>
-                <ReviewActions reviewId={review.id} />
+                {isSuperAdmin && <ReviewActions reviewId={review.id} />}
               </div>
             </div>
           ))}
@@ -104,7 +123,7 @@ export default async function AdminReviewsPage() {
                     <p className="text-sm text-gray-500">{review.comment}</p>
                   )}
                 </div>
-                <ReviewActions reviewId={review.id} isApproved />
+                {isSuperAdmin && <ReviewActions reviewId={review.id} isApproved />}
               </div>
             </div>
           ))}

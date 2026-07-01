@@ -7,23 +7,25 @@ import { DAY_NAMES } from "@/types";
 
 interface ScheduleFormProps {
   doctors: { id: string; full_name: string; specialty: string }[];
-  hospitals: { id: string; name: string }[];
   mode: "create" | "edit";
   initialData?: any;
+  isSuperAdmin?: boolean;
+  loggedInDoctorId?: string | null;
 }
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 const SLOT_TYPES = ["regular", "special", "holiday"] as const;
 
-export function ScheduleForm({ doctors, hospitals, mode, initialData }: ScheduleFormProps) {
+export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, loggedInDoctorId = null }: ScheduleFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const [form, setForm] = useState({
-    doctor_id: initialData?.doctor_id ?? (doctors[0]?.id ?? ""),
-    hospital_id: initialData?.hospital_id ?? (hospitals[0]?.id ?? ""),
+    doctor_id: initialData?.doctor_id ?? loggedInDoctorId ?? (doctors[0]?.id ?? ""),
+    clinic_name: initialData?.clinic_name ?? "",
+    address: initialData?.address ?? "",
     day_of_week: initialData?.day_of_week ?? 1,
     start_time: initialData?.start_time?.slice(0, 5) ?? "09:00",
     end_time: initialData?.end_time?.slice(0, 5) ?? "14:00",
@@ -38,14 +40,15 @@ export function ScheduleForm({ doctors, hospitals, mode, initialData }: Schedule
     e.preventDefault();
     setError(null);
     if (!form.doctor_id) return setError("Doctor select karna zaroori hai.");
-    if (!form.hospital_id) return setError("Hospital select karna zaroori hai.");
+    if (!form.clinic_name) return setError("Clinic ka naam likhna zaroori hai.");
     if (form.start_time >= form.end_time) return setError("End time, start time se baad honi chahiye.");
 
     setLoading(true);
     try {
       const formData = new FormData();
       formData.append("doctor_id", form.doctor_id);
-      formData.append("hospital_id", form.hospital_id);
+      formData.append("clinic_name", form.clinic_name);
+      formData.append("address", form.address);
       formData.append("day_of_week", form.day_of_week.toString());
       formData.append("start_time", form.start_time);
       formData.append("end_time", form.end_time);
@@ -61,11 +64,14 @@ export function ScheduleForm({ doctors, hospitals, mode, initialData }: Schedule
 
       if (res?.error) {
         if (res.error.includes("unique_schedule")) {
-          setError("Is doctor ka is hospital mein is din aur waqt ka schedule pehle se mojood hai.");
+          setError("Is doctor ka is clinic mein is din aur waqt ka schedule pehle se mojood hai.");
         } else {
           setError(res.error);
         }
         setLoading(false);
+      } else {
+        setSuccess(true);
+        setTimeout(() => router.push("/admin/schedules"), 2000);
       }
     } catch {
       setError("Kuch masla hua. Dobara try karein.");
@@ -81,6 +87,8 @@ export function ScheduleForm({ doctors, hospitals, mode, initialData }: Schedule
       if (res?.error) {
         setError(res.error);
         setLoading(false);
+      } else {
+        router.push("/admin/schedules");
       }
     } catch {
       setError("Kuch masla hua delete karne mein.");
@@ -115,17 +123,17 @@ export function ScheduleForm({ doctors, hospitals, mode, initialData }: Schedule
         </div>
       )}
 
-      {/* Doctor & Hospital */}
+      {/* Doctor & Clinic */}
       <div className="card p-6 space-y-4">
         <h2 className="font-semibold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2">
-          Doctor & Hospital
+          Doctor & Clinic Details
         </h2>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
             Doctor <span className="text-red-500">*</span>
           </label>
           <select value={form.doctor_id} onChange={(e) => update("doctor_id", e.target.value)}
-            className="input-base" disabled={loading}>
+            className="input-base" disabled={loading || !isSuperAdmin}>
             {doctors.length === 0 ? (
               <option value="">— Pehle doctor add karein —</option>
             ) : (
@@ -137,18 +145,17 @@ export function ScheduleForm({ doctors, hospitals, mode, initialData }: Schedule
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Hospital <span className="text-red-500">*</span>
+            Clinic Name <span className="text-red-500">*</span>
           </label>
-          <select value={form.hospital_id} onChange={(e) => update("hospital_id", e.target.value)}
-            className="input-base" disabled={loading}>
-            {hospitals.length === 0 ? (
-              <option value="">— Pehle hospital add karein —</option>
-            ) : (
-              hospitals.map((h) => (
-                <option key={h.id} value={h.id}>{h.name}</option>
-              ))
-            )}
-          </select>
+          <input type="text" value={form.clinic_name} onChange={(e) => update("clinic_name", e.target.value)}
+            placeholder="Jaise: Al-Shifa Clinic" className="input-base" disabled={loading} required />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            Full Address
+          </label>
+          <input type="text" value={form.address} onChange={(e) => update("address", e.target.value)}
+            placeholder="Clinic ka poora pata" className="input-base" disabled={loading} />
         </div>
       </div>
 

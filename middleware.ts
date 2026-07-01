@@ -67,6 +67,28 @@ export async function middleware(request: NextRequest) {
       redirectUrl.pathname = "/unauthorized";
       return NextResponse.redirect(redirectUrl);
     }
+
+    const role = roleData.role;
+
+    // Doctor Admin specific protections
+    if (role === "doctor_admin") {
+      const superAdminOnlyRoutes = [
+        "/admin/doctors",
+        "/admin/users",
+        "/admin/hospitals",
+      ];
+      
+      const isTryingToAccessSuperAdminRoute = superAdminOnlyRoutes.some(route => 
+        pathname.startsWith(route) && pathname !== "/admin/doctors/new" // wait, doctors can't create new doctors either.
+      );
+
+      // Actually, doctor_admin should just not be able to access those base paths at all.
+      if (superAdminOnlyRoutes.some(r => pathname.startsWith(r))) {
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = "/admin/dashboard";
+        return NextResponse.redirect(redirectUrl);
+      }
+    }
   }
 
   // ── Redirect logged-in users away from /login ────────────────────────────

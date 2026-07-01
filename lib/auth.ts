@@ -20,9 +20,8 @@ export async function getSession(): Promise<UserSession | null> {
 
     return {
       id: user.id,
-      email: user.email ?? "",
+      email: user.email!,
       role: role?.role ?? null,
-      hospital_id: role?.hospital_id ?? null,
     };
   } catch {
     return null;
@@ -35,17 +34,18 @@ export async function getSession(): Promise<UserSession | null> {
  */
 export async function getRole(
   userId: string
-): Promise<{ role: AdminRole; hospital_id: string | null } | null> {
+): Promise<{ role: AdminRole } | null> {
   try {
     const supabase = createServiceClient();
     const { data, error } = await supabase
       .from("user_roles")
-      .select("role, hospital_id")
+      .select("role")
       .eq("user_id", userId)
       .single();
 
     if (error || !data) return null;
-    return { role: data.role as AdminRole, hospital_id: data.hospital_id };
+
+    return { role: data.role as AdminRole };
   } catch {
     return null;
   }

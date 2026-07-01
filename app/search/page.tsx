@@ -17,11 +17,10 @@ export default async function SearchPage({ searchParams }: Props) {
   const q = typeof searchParams.q === "string" ? searchParams.q : "";
   const city = typeof searchParams.city === "string" ? searchParams.city : "";
   const specialty = typeof searchParams.specialty === "string" ? searchParams.specialty : "";
+  const available_now = searchParams.available_now === "true";
   
   // Base query: only verified doctors for public search
-  let query = supabase
-    .from("doctors")
-    .select(`
+  let selectQuery = `
       id,
       full_name,
       specialty,
@@ -30,7 +29,15 @@ export default async function SearchPage({ searchParams }: Props) {
       is_verified,
       city:cities!inner(name_en),
       reviews(rating, is_approved)
-    `)
+  `;
+
+  if (available_now) {
+    selectQuery += `, doctor_schedules!inner(is_active, day_of_week, start_time, end_time)`;
+  }
+
+  let query = supabase
+    .from("doctors")
+    .select(selectQuery)
     .eq("is_verified", true);
 
   if (q) {
@@ -38,7 +45,6 @@ export default async function SearchPage({ searchParams }: Props) {
   }
   
   if (city) {
-    // Note: We're filtering on the joined city relation
     query = query.eq("city.name_en", city);
   }
 
@@ -46,7 +52,23 @@ export default async function SearchPage({ searchParams }: Props) {
     query = query.eq("specialty", specialty);
   }
 
-  const { data: doctors, error } = await query;
+  if (available_now) {
+    const now = new Date();
+    // Assuming server time matches local DB time or at least works for testing
+    // Note: getDay() returns 0 for Sunday
+    const currentDay = now.getDay();
+    const currentHour = now.getHours().toString().padStart(2, "0");
+    const currentMinute = now.getMinutes().toString().padStart(2, "0");
+    const currentTime = `${currentHour}:${currentMinute}:00`;
+
+    query = query
+      .eq("doctor_schedules.is_active", true)
+      .eq("doctor_schedules.day_of_week", currentDay)
+      .lte("doctor_schedules.start_time", currentTime)
+      .gte("doctor_schedules.end_time", currentTime);
+  }
+
+  const { data: doctors, error } = await query as any;
 
   // We need to fetch cities for the filter dropdown
   const { data: citiesList } = await supabase.from("cities").select("name_en").order("name_en");
@@ -56,37 +78,55 @@ export default async function SearchPage({ searchParams }: Props) {
       {/* Search Header */}
       <div className="bg-primary/5 border-b border-primary/10 pt-24 pb-8">
         <div className="container-custom">
-          <form action="/search" method="GET" className="bg-white rounded-2xl p-2 shadow-sm max-w-4xl mx-auto flex flex-col md:flex-row gap-2 border border-gray-200">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text" name="q" defaultValue={q}
-                placeholder="Doctor ka naam..."
-                className="w-full pl-10 pr-4 py-3 text-gray-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm"
-              />
+          <form action="/search" method="GET" className="bg-white rounded-2xl p-2 shadow-sm max-w-4xl mx-auto flex flex-col gap-2 border border-gray-200">
+            <div className="flex flex-col md:flex-row gap-2">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="text" name="q" defaultValue={q}
+                  placeholder="Doctor ka naam..."
+                  className="w-full pl-10 pr-4 py-3 text-gray-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm"
+                />
+              </div>
+              <div className="w-px bg-gray-200 hidden md:block"></div>
+              <div className="relative md:w-48 flex-shrink-0">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <select name="city" defaultValue={city} className="w-full pl-10 pr-8 py-3 text-gray-700 bg-transparent text-sm focus:outline-none appearance-none cursor-pointer">
+                  <option value="">All Cities</option>
+                  {citiesList?.map((c) => (
+                    <option key={c.name_en} value={c.name_en}>{c.name_en}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="w-px bg-gray-200 hidden md:block"></div>
+              <div className="relative md:w-56 flex-shrink-0">
+                <select name="specialty" defaultValue={specialty} className="w-full pl-4 pr-8 py-3 text-gray-700 bg-transparent text-sm focus:outline-none appearance-none cursor-pointer">
+                  <option value="">All Specialties</option>
+                  {SPECIALTIES.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" className="bg-primary hover:bg-primary-light text-white font-semibold px-6 py-3 rounded-xl transition-colors">
+                Search
+              </button>
             </div>
-            <div className="w-px bg-gray-200 hidden md:block"></div>
-            <div className="relative md:w-48 flex-shrink-0">
-              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <select name="city" defaultValue={city} className="w-full pl-10 pr-8 py-3 text-gray-700 bg-transparent text-sm focus:outline-none appearance-none cursor-pointer">
-                <option value="">All Cities</option>
-                {citiesList?.map((c) => (
-                  <option key={c.name_en} value={c.name_en}>{c.name_en}</option>
-                ))}
-              </select>
+            
+            {/* Additional Filters */}
+            <div className="flex items-center px-2 py-1">
+              <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer hover:text-primary transition-colors w-fit">
+                <input 
+                  type="checkbox" 
+                  name="available_now" 
+                  value="true" 
+                  defaultChecked={available_now}
+                  className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary" 
+                />
+                <span className="flex items-center gap-1">
+                  <Clock className="w-4 h-4 text-emerald-500" /> Available Now
+                </span>
+              </label>
             </div>
-            <div className="w-px bg-gray-200 hidden md:block"></div>
-            <div className="relative md:w-56 flex-shrink-0">
-              <select name="specialty" defaultValue={specialty} className="w-full pl-4 pr-8 py-3 text-gray-700 bg-transparent text-sm focus:outline-none appearance-none cursor-pointer">
-                <option value="">All Specialties</option>
-                {SPECIALTIES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-            <button type="submit" className="bg-primary hover:bg-primary-light text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-              Search
-            </button>
           </form>
         </div>
       </div>
@@ -113,7 +153,7 @@ export default async function SearchPage({ searchParams }: Props) {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {doctors?.map((doc) => {
+            {doctors?.map((doc: any) => {
               // Calculate rating
               const approvedReviews = (doc.reviews as any[])?.filter((r: any) => r.is_approved) || [];
               const avgRating = approvedReviews.length > 0

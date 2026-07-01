@@ -30,13 +30,13 @@ export function LiveDoctors() {
           start_time,
           end_time,
           doctor:doctors (id, full_name, specialty, photo_url, is_verified),
-          hospital:hospitals (name, cities(name_en))
+          hospital:hospitals (id, name, cities(name_en))
         `)
         .eq("is_active", true)
         .eq("day_of_week", currentDay)
         .lte("start_time", currentTime)
         .gte("end_time", currentTime)
-        .limit(6);
+        .limit(9);
 
       if (!error && data) {
         // Filter out any where doctor relationship is missing
@@ -85,7 +85,7 @@ export function LiveDoctors() {
         const doc: any = schedule.doctor;
         const hosp: any = schedule.hospital;
         return (
-          <Link href={`/doctors/${doc.id}`} key={schedule.id} className="card p-5 bg-white border border-gray-100 hover:border-primary/30 hover:shadow-lg transition-all group">
+          <div key={schedule.id} className="relative card p-5 bg-white border border-gray-100 hover:border-primary/30 hover:shadow-lg transition-all group">
             <div className="flex items-start gap-4">
               <div className="w-14 h-14 rounded-full border-2 border-primary/10 overflow-hidden flex-shrink-0 bg-primary/5 flex items-center justify-center text-primary font-bold">
                 {doc.photo_url ? (
@@ -96,7 +96,9 @@ export function LiveDoctors() {
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold text-gray-900 truncate group-hover:text-primary transition-colors flex items-center gap-1">
-                  {doc.full_name}
+                  <Link href={`/doctors/${doc.id}`} className="focus:outline-none after:absolute after:inset-0">
+                    {doc.full_name}
+                  </Link>
                   {doc.is_verified && (
                     <svg className="w-4 h-4 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
@@ -106,9 +108,11 @@ export function LiveDoctors() {
                 <p className="text-sm text-primary font-medium">{doc.specialty}</p>
                 
                 <div className="mt-3 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                  <div className="flex items-center gap-1.5 text-xs text-gray-600 relative z-10">
                     <MapPin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                    <span className="truncate">{hosp?.name}, {hosp?.cities?.name_en}</span>
+                    <Link href={`/hospitals/${hosp?.id}`} className="truncate hover:text-primary transition-colors font-medium">
+                      {hosp?.name}, {hosp?.cities?.name_en}
+                    </Link>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-gray-600">
                     <Clock className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 animate-pulse" />
@@ -119,7 +123,7 @@ export function LiveDoctors() {
                 </div>
               </div>
             </div>
-          </Link>
+          </div>
         );
       })}
     </div>

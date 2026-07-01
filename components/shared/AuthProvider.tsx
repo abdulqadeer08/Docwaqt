@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // User ka role bhi fetch karo
         const { data: roleData } = await supabase
           .from("user_roles")
-          .select("role, hospital_id")
+          .select("role")
           .eq("user_id", user.id)
           .single();
 
@@ -33,7 +33,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           id: user.id,
           email: user.email ?? "",
           role: roleData?.role ?? null,
-          hospital_id: roleData?.hospital_id ?? null,
         });
       } else {
         clearSession();
@@ -49,7 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === "SIGNED_IN" && session?.user) {
         const { data: roleData } = await supabase
           .from("user_roles")
-          .select("role, hospital_id")
+          .select("role")
           .eq("user_id", session.user.id)
           .single();
 
@@ -57,7 +56,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           id: session.user.id,
           email: session.user.email ?? "",
           role: roleData?.role ?? null,
-          hospital_id: roleData?.hospital_id ?? null,
         });
       } else if (event === "SIGNED_OUT") {
         clearSession();

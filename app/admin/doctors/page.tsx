@@ -1,7 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
-import { getSession } from "@/lib/auth";
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
+import { DeleteButton } from "@/components/admin/DeleteButton";
+import { deleteDoctor } from "@/app/admin/actions";
+import { SuccessBanner } from "@/components/admin/SuccessBanner";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Doctors — Admin" };
@@ -16,6 +19,11 @@ export default async function AdminDoctorsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Success Banner */}
+      <Suspense fallback={null}>
+        <SuccessBanner />
+      </Suspense>
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -97,7 +105,9 @@ export default async function AdminDoctorsPage() {
                       {doc.is_verified ? (
                         <span className="badge-success">✓ Verified</span>
                       ) : (
-                        <span className="badge-warning">Pending</span>
+                        <div className="flex flex-col gap-1">
+                          <span className="badge-warning">Pending Approval</span>
+                        </div>
                       )}
                     </td>
                     <td className="px-5 py-4 text-gray-400 text-xs">
@@ -114,15 +124,10 @@ export default async function AdminDoctorsPage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </Link>
-                        <Link
-                          href={`/admin/doctors/${doc.id}/delete`}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                          title="Delete"
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </Link>
+                        <DeleteButton
+                          action={deleteDoctor.bind(null, doc.id)}
+                          confirmMessage={`"${doc.full_name}" ko delete karna chahte hain? Yeh wapas nahi ho sakta.`}
+                        />
                       </div>
                     </td>
                   </tr>

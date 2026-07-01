@@ -27,10 +27,10 @@ npm run lint   # Lint check
 | Phase | Description | Status |
 |-------|-------------|--------|
 | Phase 0 | Project Setup + DB + Auth + Layout | ✅ Done |
-| Phase 1 | Login Page | ⬜ Pending |
-| Phase 2 | Admin Panel | ⬜ Pending |
-| Phase 3 | Public Pages | ⬜ Pending |
-| Phase 4 | AI Chatbot | ⬜ Pending |
+| Phase 1 | Login Page | ✅ Done |
+| Phase 2 | Admin Panel | ✅ Done |
+| Phase 3 | Public Pages | ✅ Done |
+| Phase 4 | AI Chatbot | ✅ Done |
 | Phase 5 | Voice Support | ⬜ Pending |
 | Phase 6 | PWA + Polish | ⬜ Pending |
 

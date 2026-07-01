@@ -2,22 +2,41 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { DAY_NAMES } from "@/types";
 import { formatTimeRange } from "@/lib/utils";
+import { DeleteButton } from "@/components/admin/DeleteButton";
+import { deleteSchedule } from "@/app/admin/actions";
+import { SuccessBanner } from "@/components/admin/SuccessBanner";
+import { Suspense } from "react";
+import { getSession } from "@/lib/auth";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Schedules — Admin" };
 
 export default async function AdminSchedulesPage() {
+  const session = await getSession();
   const supabase = await createClient();
 
-  const { data: schedules, error } = await supabase
+  let query = supabase
     .from("doctor_schedules")
     .select(`
-      id, day_of_week, start_time, end_time, slot_type, is_active,
-      doctor:doctors(full_name, specialty),
-      hospital:hospitals(name)
+      id, day_of_week, start_time, end_time, slot_type, is_active, clinic_name, address,
+      doctor:doctors(full_name, specialty)
     `)
     .order("day_of_week")
     .order("start_time");
+
+  if (session?.role === "doctor_admin") {
+    const { data: doctor } = await supabase
+      .from("doctors")
+      .select("id")
+      .eq("user_id", session.id)
+      .single();
+    
+    if (doctor) {
+      query = query.eq("doctor_id", doctor.id);
+    }
+  }
+
+  const { data: schedules, error } = await query;
 
   const DAY_COLORS: Record<number, string> = {
     0: "bg-orange-100 text-orange-700",
@@ -31,6 +50,11 @@ export default async function AdminSchedulesPage() {
 
   return (
     <div className="space-y-6">
+      {/* Success Banner */}
+      <Suspense fallback={null}>
+        <SuccessBanner />
+      </Suspense>
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Doctor Schedules</h1>
@@ -66,7 +90,7 @@ export default async function AdminSchedulesPage() {
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Doctor</th>
-                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Hospital</th>
+                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Clinic</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Din</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Time</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Type</th>
@@ -81,7 +105,7 @@ export default async function AdminSchedulesPage() {
                       <p className="font-medium text-gray-900">{(s.doctor as any)?.full_name}</p>
                       <p className="text-xs text-gray-400">{(s.doctor as any)?.specialty}</p>
                     </td>
-                    <td className="px-5 py-4 text-gray-600">{(s.hospital as any)?.name}</td>
+                    <td className="px-5 py-4 text-gray-600">{s.clinic_name}</td>
                     <td className="px-5 py-4">
                       <span className={`badge text-xs font-medium px-2.5 py-1 rounded-full ${DAY_COLORS[s.day_of_week]}`}>
                         {DAY_NAMES[s.day_of_week as keyof typeof DAY_NAMES]?.en}
@@ -116,6 +140,10 @@ export default async function AdminSchedulesPage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </Link>
+                        <DeleteButton
+                          action={deleteSchedule.bind(null, s.id)}
+                          confirmMessage="Is schedule ko delete karna chahte hain?"
+                        />
                       </div>
                     </td>
                   </tr>

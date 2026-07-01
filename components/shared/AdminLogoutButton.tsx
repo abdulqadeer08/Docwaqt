@@ -1,14 +1,24 @@
 "use client";
 
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
+
 /**
  * Logout button — Client Component (onClick use karta hai)
  */
 export function AdminLogoutButton() {
+  const router = useRouter();
+
   const handleLogout = async () => {
-    const { createClient } = await import("@/lib/supabase/client");
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    window.location.href = "/login";
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      
+      // Force hard refresh to clear cache and Next.js router state
+      window.location.href = "/login";
+    } catch (err) {
+      console.error("Logout failed", err);
+    }
   };
 
   return (

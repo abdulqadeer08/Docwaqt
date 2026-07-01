@@ -14,11 +14,12 @@ interface DoctorFormProps {
   cities: City[];
   mode: "create" | "edit";
   initialData?: any;
+  isSuperAdmin?: boolean;
 }
 
 const LANGUAGES = ["Urdu", "English", "Punjabi", "Sindhi", "Pashto", "Balochi"];
 
-export function DoctorForm({ cities, mode, initialData }: DoctorFormProps) {
+export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: DoctorFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +94,12 @@ export function DoctorForm({ cities, mode, initialData }: DoctorFormProps) {
       if (res?.error) {
         setError(res.error);
         setLoading(false);
+      } else if (res?.success) {
+        setSuccess(true);
+        setTimeout(() => {
+          router.push(isSuperAdmin ? "/admin/doctors" : "/admin/dashboard");
+          router.refresh();
+        }, 1500);
       }
     } catch {
       setError("Kuch masla hua. Dobara try karein.");
@@ -145,9 +152,20 @@ export function DoctorForm({ cities, mode, initialData }: DoctorFormProps) {
 
       {/* Section 1: Basic Info */}
       <div className="card p-6 space-y-4">
-        <h2 className="font-semibold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2">
-          Basic Information
+        <h2 className="font-semibold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2 flex justify-between items-center">
+          <span>Basic Information</span>
+          {initialData?.request_message && (
+            <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded font-medium">Message from doctor available</span>
+          )}
         </h2>
+
+        {/* Doctor Message */}
+        {initialData?.request_message && (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+            <h3 className="text-sm font-semibold text-amber-800 mb-1">Doctor ki Request Message:</h3>
+            <p className="text-sm text-amber-700 italic">&quot;{initialData.request_message}&quot;</p>
+          </div>
+        )}
 
         {/* Full Name */}
         <div>
@@ -318,43 +336,45 @@ export function DoctorForm({ cities, mode, initialData }: DoctorFormProps) {
         </div>
       </div>
 
-      {/* Section 4: Settings */}
-      <div className="card p-6">
-        <h2 className="font-semibold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2 mb-4">
-          Settings
-        </h2>
-        <label className="flex items-center gap-3 cursor-pointer group w-fit">
-          <div
-            onClick={() => update("is_verified", !form.is_verified)}
-            className={`w-11 h-6 rounded-full transition-all duration-200 flex items-center px-0.5 cursor-pointer ${
-              form.is_verified ? "bg-[#1A6B3C]" : "bg-gray-300"
-            }`}
-          >
+      {/* Section 4: Settings (Super Admin Only) */}
+      {isSuperAdmin && (
+        <div className="card p-6">
+          <h2 className="font-semibold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2 mb-4">
+            Settings
+          </h2>
+          <label className="flex items-center gap-3 cursor-pointer group w-fit">
             <div
-              className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ${
-                form.is_verified ? "translate-x-5" : "translate-x-0"
+              onClick={() => update("is_verified", !form.is_verified)}
+              className={`w-11 h-6 rounded-full transition-all duration-200 flex items-center px-0.5 cursor-pointer ${
+                form.is_verified ? "bg-[#1A6B3C]" : "bg-gray-300"
               }`}
-            />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-700">Verified Doctor</p>
-            <p className="text-xs text-gray-400">
-              Verified badge public profile par dikhega
-            </p>
-          </div>
-        </label>
-      </div>
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ${
+                  form.is_verified ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-700">Verified Doctor</p>
+              <p className="text-xs text-gray-400">
+                Verified badge public profile par dikhega
+              </p>
+            </div>
+          </label>
+        </div>
+      )}
 
       {/* Action Buttons */}
       <div className="flex items-center gap-3 justify-between">
         <a
-          href="/admin/doctors"
+          href={isSuperAdmin ? "/admin/doctors" : "/admin/dashboard"}
           className="btn-secondary text-sm"
         >
           Cancel
         </a>
         <div className="flex items-center gap-3">
-          {mode === "edit" && (
+          {mode === "edit" && isSuperAdmin && (
             <button
               type="button"
               onClick={handleDelete}

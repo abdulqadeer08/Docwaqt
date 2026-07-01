@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/shared/Navbar";
 import { Footer } from "@/components/shared/Footer";
 import { AuthProvider } from "@/components/shared/AuthProvider";
+import { AIChatbot } from "@/components/public/AIChatbot";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -49,6 +50,14 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  manifest: "/manifest.json",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0ea5e9",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -75,6 +84,7 @@ export default function RootLayout({
           <Navbar />
           <main className="min-h-[calc(100vh-64px)]">{children}</main>
           <Footer />
+          <AIChatbot />
         </AuthProvider>
       </body>
     </html>

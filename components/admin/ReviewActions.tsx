@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { approveReview, unapproveReview, deleteReview as adminDeleteReview } from "@/app/admin/actions";
 
 interface ReviewActionsProps {

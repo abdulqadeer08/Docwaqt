@@ -66,11 +66,10 @@ export interface Review {
   doctor?: Doctor;
 }
 
-export interface UserRole {
+export interface DBUserRole {
   id: string;
   user_id: string;
   role: AdminRole;
-  hospital_id: string | null;
   created_at: string;
 }
 
@@ -145,7 +144,6 @@ export interface UserSession {
   id: string;
   email: string;
   role: AdminRole | null;
-  hospital_id: string | null;
 }
 
 // ─── API Response Types ───────────────────────────────────────────────────────

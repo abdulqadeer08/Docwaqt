@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { MapPin, Phone, Building2, Search } from "lucide-react";
+import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Hospitals & Clinics — DoctorWaqt" };
@@ -92,7 +93,7 @@ export default async function HospitalsPage({ searchParams }: Props) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {hospitals?.map((hosp) => (
-              <div key={hosp.id} className="card p-6 bg-white border border-gray-100 hover:border-primary/30 hover:shadow-lg transition-all group">
+              <Link href={`/hospitals/${hosp.id}`} key={hosp.id} className="card p-6 bg-white border border-gray-100 hover:border-primary/40 hover:shadow-lg transition-all group block">
                 <div className="flex items-start justify-between mb-4">
                   <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                     <Building2 className="w-6 h-6" />
@@ -107,11 +108,11 @@ export default async function HospitalsPage({ searchParams }: Props) {
                   )}
                 </div>
                 
-                <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2">{hosp.name}</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-primary transition-colors">{hosp.name}</h3>
                 
                 <div className="space-y-2 mt-4 pt-4 border-t border-gray-100">
                   <div className="flex items-start gap-2 text-sm text-gray-600">
-                    <MapPin className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                    <MapPin className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0 group-hover:text-primary transition-colors" />
                     <span>
                       {hosp.address ? `${hosp.address}, ` : ""}
                       <span className="font-medium text-gray-900">{(hosp.city as any)?.name_en}</span>
@@ -119,12 +120,12 @@ export default async function HospitalsPage({ searchParams }: Props) {
                   </div>
                   {hosp.phone && (
                     <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Phone className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <a href={`tel:${hosp.phone}`} className="hover:text-primary transition-colors">{hosp.phone}</a>
+                      <Phone className="w-4 h-4 text-gray-400 flex-shrink-0 group-hover:text-primary transition-colors" />
+                      <span>{hosp.phone}</span>
                     </div>
                   )}
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

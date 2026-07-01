@@ -1,7 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { MapPin, Star, Clock, FileText, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
 import { ReviewForm } from "@/components/public/ReviewForm";
+import { DAY_NAMES, type DayOfWeek } from "@/types";
 import type { Metadata, ResolvingMetadata } from "next";
 
 type Props = {
@@ -68,8 +70,6 @@ export default async function DoctorProfilePage({ params }: Props) {
   const avgRating = reviews && reviews.length > 0
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
     : "New";
-
-  const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
   return (
     <div className="bg-gray-50 min-h-screen pb-12">
@@ -151,19 +151,44 @@ export default async function DoctorProfilePage({ params }: Props) {
             ) : (
               hospitals.map((h: any) => (
                 <div key={h.hospital.id} className="card p-6 bg-white border border-gray-100 hover:shadow-md transition-shadow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">{h.hospital.name}</h3>
-                  <div className="flex flex-col gap-1 mb-4 text-sm text-gray-500">
+                  <div className="flex items-start justify-between gap-4 mb-2">
+                    <div>
+                      <h3 className="text-lg font-bold text-gray-900 mb-1">
+                        <Link href={`/hospitals/${h.hospital.id}`} className="hover:text-primary transition-colors">
+                          {h.hospital.name}
+                        </Link>
+                      </h3>
+                      <div className="flex flex-col gap-1 text-sm text-gray-500">
+                        {h.hospital.address && (
+                          <div className="flex items-start gap-1.5">
+                            <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" /> 
+                            <span>{h.hospital.address}</span>
+                          </div>
+                        )}
+                        {h.hospital.phone && (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                            <a href={`tel:${h.hospital.phone}`} className="hover:text-primary transition-colors">{h.hospital.phone}</a>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     {h.hospital.address && (
-                      <span className="flex items-start gap-1.5">
-                        <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" /> {h.hospital.address}
-                      </span>
+                      <a 
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.hospital.name}, ${h.hospital.address}`)}`}
+                        target="_blank" rel="noopener noreferrer"
+                        className="flex-shrink-0 text-primary hover:bg-primary-50 p-2 rounded-lg transition-colors border border-primary-100"
+                        title="View on Map"
+                      >
+                        <MapPin className="w-5 h-5" />
+                      </a>
                     )}
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-50">
                     {h.schedules.sort((a: any, b: any) => a.day_of_week - b.day_of_week).map((s: any) => (
                       <div key={s.id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-100">
-                        <span className="font-semibold text-gray-700 text-sm">{DAY_NAMES[s.day_of_week]}</span>
+                        <span className="font-semibold text-gray-700 text-sm">{DAY_NAMES[s.day_of_week as DayOfWeek]?.en}</span>
                         <div className="text-right">
                           <div className="text-sm font-medium text-primary">
                             {s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)}

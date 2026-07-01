@@ -172,7 +172,7 @@
   }
 
   .sidebar-link-active {
-    @apply sidebar-link text-primary bg-primary-50 border-r-2 border-primary;
+    @apply text-[#1A6B3C] bg-emerald-50 border-r-2 border-[#1A6B3C];
   }
 
   /* Data table */
