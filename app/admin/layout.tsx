@@ -4,8 +4,8 @@ import { AdminLogoutButton } from "@/components/shared/AdminLogoutButton";
 import { ActiveSidebarLink } from "@/components/admin/ActiveSidebarLink";
 
 /**
- * Admin Layout — /admin/* routes ke liye shared layout.
- * Server-side auth check: agar admin nahi hai to redirect.
+ * Admin Layout — shared layout for /admin/* routes.
+ * Server-side auth check: redirect if not admin.
  */
 export default async function AdminLayout({
   children,

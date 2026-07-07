@@ -11,10 +11,10 @@ interface Message {
 }
 
 const QUICK_SUGGESTIONS = [
-  "General Physician search karein",
-  "Dr. Faisal ki timing kya hai?",
-  "Lahore me clinic list",
-  "Mera sirdard hai, kis doctor ke paas jaon?"
+  "Search for a General Physician",
+  "What are Dr. Faisal's timings?",
+  "List of clinics in Lahore",
+  "I have a headache, which doctor should I see?"
 ];
 
 // Detect Urdu Script characters to apply Nastaliq fonts dynamically
@@ -44,7 +44,7 @@ export function AIChatbot() {
         setMessages([
           {
             role: "assistant",
-            content: "Assalam-o-Alaikum! Main DoctorWaqt AI Assistant hoon. Main aap ki madad doctors aur un ki active schedules dhoondnay mein kar sakta hoon. \n\nHow can I help you today?",
+            content: "Hello! I am the DoctorWaqt AI Assistant. I can help you find doctors and their active schedules. \n\nHow can I help you today?",
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           }
         ]);
@@ -124,7 +124,7 @@ export function AIChatbot() {
       console.error("Chat Error:", err);
       const errorMessage: Message = {
         role: "assistant",
-        content: "Kuch takneeki masla hua hai (Connection Error). Please check your internet connection and try again.",
+        content: "There was a technical issue (Connection Error). Please check your internet connection and try again.",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -146,10 +146,10 @@ export function AIChatbot() {
 
   // Clear Chat History
   const clearChat = () => {
-    if (confirm("Kya aap chat history delete karna chahte hain?")) {
+    if (confirm("Do you want to delete the chat history?")) {
       const welcome: Message = {
         role: "assistant",
-        content: "Assalam-o-Alaikum! Main DoctorWaqt AI Assistant hoon. Main aap ki madad doctors aur un ki active schedules dhoondnay mein kar sakta hoon. \n\nHow can I help you today?",
+        content: "Hello! I am the DoctorWaqt AI Assistant. I can help you find doctors and their active schedules. \n\nHow can I help you today?",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages([welcome]);
@@ -280,7 +280,7 @@ export function AIChatbot() {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Doctor ya timings search karein..."
+                placeholder="Search for a doctor or timings..."
                 className="flex-1 input-base py-2.5 text-sm"
                 disabled={loading}
               />

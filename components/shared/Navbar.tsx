@@ -41,7 +41,8 @@ export function Navbar() {
     const supabase = createClient();
     await supabase.auth.signOut();
     clearSession();
-    router.push("/");
+    // Force a hard navigation to clear all cached state
+    window.location.href = "/login?logged_out=true";
   };
 
   const toggleLanguage = () => {

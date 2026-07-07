@@ -84,7 +84,7 @@ export default async function SearchPage({ searchParams }: Props) {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
                   type="text" name="q" defaultValue={q}
-                  placeholder="Doctor ka naam..."
+                  placeholder="Search for a doctor..."
                   className="w-full pl-10 pr-4 py-3 text-gray-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm"
                 />
               </div>
@@ -145,8 +145,8 @@ export default async function SearchPage({ searchParams }: Props) {
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
               <Search className="w-8 h-8 text-gray-400" />
             </div>
-            <h2 className="text-xl font-bold text-gray-800 mb-1">Koi Doctor Nahi Mila</h2>
-            <p className="text-gray-500">Apni search badal kar dubara try karein.</p>
+            <h2 className="text-xl font-bold text-gray-800 mb-1">No Doctors Found</h2>
+            <p className="text-gray-500">Try adjusting your search filters.</p>
             <Link href="/search" className="mt-4 text-primary font-medium hover:underline">
               Clear Filters
             </Link>

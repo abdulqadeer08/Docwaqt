@@ -39,7 +39,7 @@ export default async function AdminDoctorsPage() {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          Naya Doctor Add Karein
+          Add New Doctor
         </Link>
       </div>
 
@@ -47,7 +47,7 @@ export default async function AdminDoctorsPage() {
       <div className="card overflow-hidden">
         {error ? (
           <div className="p-8 text-center text-red-500 text-sm">
-            Data load karne mein masla hua: {error.message}
+            Error loading data: {error.message}
           </div>
         ) : !doctors || doctors.length === 0 ? (
           <div className="p-16 text-center">
@@ -56,10 +56,10 @@ export default async function AdminDoctorsPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
             </div>
-            <h3 className="text-gray-700 font-semibold mb-1">Koi doctor nahi hai abhi</h3>
-            <p className="text-gray-400 text-sm mb-4">Pehla doctor add karein</p>
+            <h3 className="text-gray-700 font-semibold mb-1">No doctors available</h3>
+            <p className="text-gray-400 text-sm mb-4">Add the first doctor</p>
             <Link href="/admin/doctors/new" className="btn-primary text-sm">
-              Doctor Add Karein
+              Add Doctor
             </Link>
           </div>
         ) : (
@@ -126,7 +126,7 @@ export default async function AdminDoctorsPage() {
                         </Link>
                         <DeleteButton
                           action={deleteDoctor.bind(null, doc.id)}
-                          confirmMessage={`"${doc.full_name}" ko delete karna chahte hain? Yeh wapas nahi ho sakta.`}
+                          confirmMessage={`Are you sure you want to delete "${doc.full_name}"? This action cannot be undone.`}
                         />
                       </div>
                     </td>

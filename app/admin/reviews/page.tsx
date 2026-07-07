@@ -72,7 +72,7 @@ export default async function AdminReviewsPage() {
                   {review.comment ? (
                     <p className="text-sm text-gray-600 leading-relaxed">{review.comment}</p>
                   ) : (
-                    <p className="text-sm text-gray-400 italic">Koi comment nahi</p>
+                    <p className="text-sm text-gray-400 italic">No comment</p>
                   )}
                 </div>
                 {isSuperAdmin && <ReviewActions reviewId={review.id} />}
@@ -90,8 +90,8 @@ export default async function AdminReviewsPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <p className="font-semibold text-gray-700 mb-1">Sab theek hai! 🎉</p>
-          <p className="text-sm text-gray-400">Koi pending review nahi hai.</p>
+          <p className="font-semibold text-gray-700 mb-1">All good! 🎉</p>
+          <p className="text-sm text-gray-400">No pending reviews.</p>
         </div>
       )}
 

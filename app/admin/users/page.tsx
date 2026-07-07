@@ -56,7 +56,7 @@ export default async function AdminUsersPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Admin Users</h1>
         <p className="text-sm text-gray-500 mt-0.5">
-          Admins ko manage karein — sirf super admin access kar sakta hai
+          Manage admins — restricted to super admins only
         </p>
       </div>
 
@@ -80,7 +80,7 @@ export default async function AdminUsersPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
               </div>
-              <p className="text-gray-500 text-sm">Abhi koi admin assign nahi kiya gaya.</p>
+              <p className="text-gray-500 text-sm">No admins assigned yet.</p>
             </div>
           ) : (
             <div className="card overflow-hidden">
@@ -120,12 +120,12 @@ export default async function AdminUsersPage() {
                         <td className="px-5 py-4">
                           <div className="flex justify-end">
                             {isSelf ? (
-                              <span className="text-xs text-gray-400 italic">Apne aap ko nahi hata sakte</span>
+                              <span className="text-xs text-gray-400 italic">Cannot remove yourself</span>
                             ) : (
                               <DeleteButton
                                 action={removeAdminRole.bind(null, ar.user_id)}
-                                confirmMessage={`"${email}" ko admin access se hataana chahte hain?`}
-                                label="Role Hatao"
+                                confirmMessage={`Remove admin access for "${email}"?`}
+                                label="Remove Role"
                                 size="sm"
                               />
                             )}
@@ -143,7 +143,7 @@ export default async function AdminUsersPage() {
         {/* ── Right: Assign New Role Form ── */}
         <div>
           <h2 className="text-base font-semibold text-gray-800 mb-4">
-            Naya Admin Assign Karein
+            Assign New Admin
           </h2>
           <div className="card p-6">
             <form action={assignAdminRole} className="space-y-4">
@@ -161,7 +161,7 @@ export default async function AdminUsersPage() {
                   className="input-base"
                 />
                 <p className="text-xs text-gray-400 mt-1">
-                  User ko pehle signup karna hoga
+                  User must sign up first
                 </p>
               </div>
 
@@ -180,7 +180,7 @@ export default async function AdminUsersPage() {
                 type="submit"
                 className="btn-primary w-full text-sm"
               >
-                Admin Role Assign Karein
+                Assign Admin Role
               </button>
             </form>
           </div>
@@ -189,8 +189,8 @@ export default async function AdminUsersPage() {
           <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl">
             <p className="text-xs font-semibold text-amber-800 mb-1">Role Permissions:</p>
             <ul className="text-xs text-amber-700 space-y-1">
-              <li>• <strong>Super Admin</strong> — Sab kuch manage kar sakta hai</li>
-              <li>• <strong>Doctor Admin</strong> — Sirf apne schedules aur reviews manage kare</li>
+              <li>• <strong>Super Admin</strong> — Can manage everything</li>
+              <li>• <strong>Doctor Admin</strong> — Can only manage their own schedules and reviews</li>
             </ul>
           </div>
         </div>

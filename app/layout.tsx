@@ -14,11 +14,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "DoctorWaqt — Sahi Doctor, Sahi Waqt",
+    default: "DoctorWaqt — Find the Right Doctor",
     template: "%s | DoctorWaqt",
   },
   description:
-    "Pakistan ka sab se bada doctor timetable platform. Apne shehar mein doctor dhundhein, schedule dekhein aur AI chatbot se madad lein.",
+    "Pakistan's largest doctor scheduling platform. Find doctors in your city, check their availability, and get AI-powered healthcare guidance.",
   keywords: [
     "doctor",
     "Pakistan",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "DoctorWaqt — Sahi Doctor, Sahi Waqt",
+    title: "DoctorWaqt — Find the Right Doctor",
     description: "Find the right doctor at the right time.",
   },
   robots: {
@@ -74,8 +74,14 @@ export default function RootLayout({
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
+        {/* Preload hint for faster font discovery */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap"
+          rel="preload"
+          as="style"
+          href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap"
           rel="stylesheet"
         />
       </head>

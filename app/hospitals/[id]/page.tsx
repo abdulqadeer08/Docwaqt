@@ -108,7 +108,7 @@ export default async function HospitalProfilePage({ params }: Props) {
                     className="inline-flex items-center gap-2 bg-white border border-gray-200 hover:border-primary hover:text-primary text-gray-700 px-4 py-2 rounded-xl text-sm font-medium transition-colors shadow-sm"
                   >
                     <MapIcon className="w-4 h-4" />
-                    Google Maps Par Dekhein
+                    View on Google Maps
                   </a>
                 </div>
               )}
@@ -127,8 +127,8 @@ export default async function HospitalProfilePage({ params }: Props) {
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
               <Clock className="w-8 h-8 text-gray-400" />
             </div>
-            <h3 className="text-lg font-bold text-gray-800 mb-1">Koi Doctor Nahi</h3>
-            <p className="text-gray-500">Is hospital mein abhi tak kisi doctor ka schedule add nahi hua.</p>
+            <h3 className="text-lg font-bold text-gray-800 mb-1">No Doctors</h3>
+            <p className="text-gray-500">No doctor schedules have been added for this hospital yet.</p>
           </div>
         ) : (
           <div className="space-y-6">

@@ -33,8 +33,8 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!form.name.trim()) return setError("Hospital ka naam zaroori hai.");
-    if (!form.city_id) return setError("City select karna zaroori hai.");
+    if (!form.name.trim()) return setError("Hospital name is required.");
+    if (!form.city_id) return setError("City selection is required.");
 
     setLoading(true);
     try {
@@ -59,13 +59,13 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
         setLoading(false);
       }
     } catch {
-      setError("Kuch masla hua. Dobara try karein.");
+      setError("Something went wrong. Please try again.");
       setLoading(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm(`"${form.name}" ko delete karna chahte hain?`)) return;
+    if (!confirm(`Are you sure you want to delete "${form.name}"?`)) return;
     setLoading(true);
     try {
       const res = await deleteHospital(initialData.id);
@@ -74,7 +74,7 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
         setLoading(false);
       }
     } catch {
-      setError("Kuch masla hua delete karne mein.");
+      setError("Something went wrong while deleting.");
       setLoading(false);
     }
   };
@@ -88,9 +88,9 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
           </svg>
         </div>
         <h3 className="text-lg font-bold text-gray-900 mb-1">
-          {mode === "create" ? "Hospital add ho gaya!" : "Hospital update ho gaya!"}
+          {mode === "create" ? "Hospital added successfully!" : "Hospital updated successfully!"}
         </h3>
-        <p className="text-gray-400 text-sm">List par wapas ja rahe hain...</p>
+        <p className="text-gray-400 text-sm">Returning to the list...</p>
       </div>
     );
   }
@@ -114,7 +114,7 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Hospital Naam <span className="text-red-500">*</span>
+            Hospital Name <span className="text-red-500">*</span>
           </label>
           <input
             type="text" required value={form.name}
@@ -166,7 +166,7 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
           Location (GPS) — Optional
         </h2>
         <p className="text-xs text-gray-400">
-          Google Maps se latitude/longitude copy karke yahan paste karein.
+          Copy latitude/longitude from Google Maps and paste here.
         </p>
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -204,7 +204,7 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
           </div>
           <div>
             <p className="text-sm font-medium text-gray-700">Verified Hospital</p>
-            <p className="text-xs text-gray-400">Verified badge public listing par dikhega</p>
+            <p className="text-xs text-gray-400">Verified badge will be shown on public listings</p>
           </div>
         </label>
       </div>
@@ -218,7 +218,7 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
               type="button" onClick={handleDelete} disabled={loading}
               className="px-4 py-2.5 text-sm font-medium text-red-600 border-2 border-red-200 rounded-lg hover:bg-red-50 transition-all"
             >
-              Delete Karein
+              Delete
             </button>
           )}
           <button id="hospital-form-submit" type="submit" disabled={loading} className="btn-primary text-sm px-6">
@@ -228,9 +228,9 @@ export function HospitalForm({ cities, mode, initialData }: HospitalFormProps) {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Save ho raha hai...
+                Saving...
               </span>
-            ) : mode === "create" ? "Hospital Add Karein" : "Changes Save Karein"}
+            ) : mode === "create" ? "Add Hospital" : "Save Changes"}
           </button>
         </div>
       </div>

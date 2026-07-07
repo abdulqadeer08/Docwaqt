@@ -41,7 +41,7 @@ export default async function EditSchedulePage({ params }: { params: { id: strin
           <span>/</span>
           <span className="text-gray-900 font-medium">Edit Schedule</span>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Schedule Edit Karein</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Edit Schedule</h1>
       </div>
       <ScheduleForm 
         doctors={doctors ?? []} 

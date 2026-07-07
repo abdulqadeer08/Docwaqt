@@ -36,9 +36,9 @@ export default async function EditDoctorPage({
           <span>/</span>
           <span className="text-gray-900 font-medium">Edit: {doctor.full_name}</span>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Doctor Edit Karein</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Edit Doctor</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Doctor ki details update karein.
+          Update doctor details.
         </p>
       </div>
 

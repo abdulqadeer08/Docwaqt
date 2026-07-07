@@ -73,8 +73,8 @@ export function LiveDoctors() {
     return (
       <div className="bg-primary-50 border border-primary-100 rounded-xl p-8 text-center">
         <Clock className="w-10 h-10 text-primary mx-auto mb-3 opacity-60" />
-        <p className="text-primary font-medium">Koi doctor abhi on-shift nahi hai.</p>
-        <p className="text-gray-500 text-sm mt-1">Lekin aap search kar ke unki agay ki timings dekh sakte hain.</p>
+        <p className="text-primary font-medium">No doctors are currently on-shift.</p>
+        <p className="text-gray-500 text-sm mt-1">But you can search to see their upcoming timings.</p>
       </div>
     );
   }

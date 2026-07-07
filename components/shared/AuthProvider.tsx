@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -8,21 +8,33 @@ import { useAuthStore } from "@/store/useAuthStore";
  * AuthProvider — app ke root layout mein wrap karo.
  * Supabase session ko Zustand store mein sync karta hai.
  * Jab user login/logout kare to Navbar automatically update hoti hai.
+ * 
+ * Optimized: Skips redundant getUser() calls if session already exists in store.
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { setSession, clearSession } = useAuthStore();
+  const { session, setSession, clearSession, setLoading } = useAuthStore();
+  const initializedRef = useRef(false);
 
   useEffect(() => {
+    // Avoid running the init logic more than once per mount
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+
     const supabase = createClient();
 
-    // 1. App load hote hi current session check karo
+    // 1. Only fetch session if store is empty (avoids redundant API call)
     const initSession = async () => {
+      // If we already have a session in the store, skip the expensive fetch
+      if (session) {
+        setLoading(false);
+        return;
+      }
+
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
       if (user) {
-        // User ka role bhi fetch karo
         const { data: roleData } = await supabase
           .from("user_roles")
           .select("role")
@@ -44,17 +56,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // 2. Auth state changes sun'o (login/logout hone par auto-update)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === "SIGNED_IN" && session?.user) {
+    } = supabase.auth.onAuthStateChange(async (event, authSession) => {
+      if (event === "SIGNED_IN" && authSession?.user) {
         const { data: roleData } = await supabase
           .from("user_roles")
           .select("role")
-          .eq("user_id", session.user.id)
+          .eq("user_id", authSession.user.id)
           .single();
 
         setSession({
-          id: session.user.id,
-          email: session.user.email ?? "",
+          id: authSession.user.id,
+          email: authSession.user.email ?? "",
           role: roleData?.role ?? null,
         });
       } else if (event === "SIGNED_OUT") {
@@ -64,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Cleanup subscription on unmount
     return () => subscription.unsubscribe();
-  }, [setSession, clearSession]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <>{children}</>;
 }

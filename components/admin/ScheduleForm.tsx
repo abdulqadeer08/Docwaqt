@@ -39,9 +39,9 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!form.doctor_id) return setError("Doctor select karna zaroori hai.");
-    if (!form.clinic_name) return setError("Clinic ka naam likhna zaroori hai.");
-    if (form.start_time >= form.end_time) return setError("End time, start time se baad honi chahiye.");
+    if (!form.doctor_id) return setError("Doctor selection is required.");
+    if (!form.clinic_name) return setError("Clinic name is required.");
+    if (form.start_time >= form.end_time) return setError("End time must be after start time.");
 
     setLoading(true);
     try {
@@ -64,7 +64,7 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
 
       if (res?.error) {
         if (res.error.includes("unique_schedule")) {
-          setError("Is doctor ka is clinic mein is din aur waqt ka schedule pehle se mojood hai.");
+          setError("This doctor already has a schedule for this day and time at this clinic.");
         } else {
           setError(res.error);
         }
@@ -74,13 +74,13 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
         setTimeout(() => router.push("/admin/schedules"), 2000);
       }
     } catch {
-      setError("Kuch masla hua. Dobara try karein.");
+      setError("Something went wrong. Please try again.");
       setLoading(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm("Is schedule ko delete karna chahte hain?")) return;
+    if (!confirm("Are you sure you want to delete this schedule?")) return;
     setLoading(true);
     try {
       const res = await deleteSchedule(initialData.id);
@@ -91,7 +91,7 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
         router.push("/admin/schedules");
       }
     } catch {
-      setError("Kuch masla hua delete karne mein.");
+      setError("Something went wrong while deleting.");
       setLoading(false);
     }
   };
@@ -105,9 +105,9 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
           </svg>
         </div>
         <h3 className="text-lg font-bold text-gray-900 mb-1">
-          {mode === "create" ? "Schedule add ho gaya!" : "Schedule update ho gaya!"}
+          {mode === "create" ? "Schedule added successfully!" : "Schedule updated successfully!"}
         </h3>
-        <p className="text-gray-400 text-sm">List par wapas ja rahe hain...</p>
+        <p className="text-gray-400 text-sm">Returning to the list...</p>
       </div>
     );
   }
@@ -135,7 +135,7 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
           <select value={form.doctor_id} onChange={(e) => update("doctor_id", e.target.value)}
             className="input-base" disabled={loading || !isSuperAdmin}>
             {doctors.length === 0 ? (
-              <option value="">— Pehle doctor add karein —</option>
+              <option value="">— Add a doctor first —</option>
             ) : (
               doctors.map((d) => (
                 <option key={d.id} value={d.id}>{d.full_name} ({d.specialty})</option>
@@ -148,27 +148,27 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
             Clinic Name <span className="text-red-500">*</span>
           </label>
           <input type="text" value={form.clinic_name} onChange={(e) => update("clinic_name", e.target.value)}
-            placeholder="Jaise: Al-Shifa Clinic" className="input-base" disabled={loading} required />
+            placeholder="e.g., Al-Shifa Clinic" className="input-base" disabled={loading} required />
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
             Full Address
           </label>
           <input type="text" value={form.address} onChange={(e) => update("address", e.target.value)}
-            placeholder="Clinic ka poora pata" className="input-base" disabled={loading} />
+            placeholder="Full clinic address" className="input-base" disabled={loading} />
         </div>
       </div>
 
       {/* Day & Time */}
       <div className="card p-6 space-y-4">
         <h2 className="font-semibold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-100 pb-2">
-          Din aur Waqt
+          Day & Time
         </h2>
 
         {/* Day selector */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Din <span className="text-red-500">*</span>
+            Day <span className="text-red-500">*</span>
           </label>
           <div className="flex flex-wrap gap-2">
             {DAYS.map((day) => (
@@ -192,7 +192,7 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Shuru (Start) <span className="text-red-500">*</span>
+              Start Time <span className="text-red-500">*</span>
             </label>
             <input type="time" value={form.start_time}
               onChange={(e) => update("start_time", e.target.value)}
@@ -200,7 +200,7 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Khatam (End) <span className="text-red-500">*</span>
+              End Time <span className="text-red-500">*</span>
             </label>
             <input type="time" value={form.end_time}
               onChange={(e) => update("end_time", e.target.value)}
@@ -239,7 +239,7 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
           </div>
           <div>
             <p className="text-sm font-medium text-gray-700">Active Schedule</p>
-            <p className="text-xs text-gray-400">Off karne se schedule public par nahi dikhega</p>
+            <p className="text-xs text-gray-400">Turning this off hides the schedule from public view</p>
           </div>
         </label>
       </div>
@@ -251,7 +251,7 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
           {mode === "edit" && (
             <button type="button" onClick={handleDelete} disabled={loading}
               className="px-4 py-2.5 text-sm font-medium text-red-600 border-2 border-red-200 rounded-lg hover:bg-red-50 transition-all">
-              Delete Karein
+              Delete
             </button>
           )}
           <button id="schedule-form-submit" type="submit" disabled={loading} className="btn-primary text-sm px-6">
@@ -261,9 +261,9 @@ export function ScheduleForm({ doctors, mode, initialData, isSuperAdmin = true, 
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Save ho raha hai...
+                Saving...
               </span>
-            ) : mode === "create" ? "Schedule Add Karein" : "Changes Save Karein"}
+            ) : mode === "create" ? "Add Schedule" : "Save Changes"}
           </button>
         </div>
       </div>

@@ -33,7 +33,7 @@ async function createAdmin() {
   });
 
   if (createError) {
-    if (createError.message.includes('already exists')) {
+    if (createError.code === 'email_exists' || createError.message.includes('already')) {
       console.log("User already exists, just fetching it.");
     } else {
       console.error("Error creating user:", createError);
@@ -48,7 +48,7 @@ async function createAdmin() {
   const { error: roleError } = await supabase.from('user_roles').upsert({
     user_id: targetUser.id,
     role: 'super_admin'
-  });
+  }, { onConflict: 'user_id' });
 
   if (roleError) {
     console.error("Error assigning role:", roleError);

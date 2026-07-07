@@ -33,7 +33,7 @@ export function ReviewForm({ doctorId, doctorName }: { doctorId: string, doctorN
       }
     } catch (err: any) {
       setStatus("error");
-      setErrorMsg("Kuch masla hua. Dubara koshish karein.");
+      setErrorMsg("Something went wrong. Please try again.");
     }
   };
 
@@ -45,15 +45,15 @@ export function ReviewForm({ doctorId, doctorName }: { doctorId: string, doctorN
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h4 className="font-bold text-lg mb-1">Review Submit Ho Gaya!</h4>
-        <p className="text-sm opacity-80">Aapka review approval ke baad is page par show hoga. Shukriya!</p>
+        <h4 className="font-bold text-lg mb-1">Review Submitted!</h4>
+        <p className="text-sm opacity-80">Your review will be visible on this page after approval. Thank you!</p>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
-      <h3 className="font-bold text-lg text-gray-900 mb-4">Aapka Tajurba Kaisa Raha?</h3>
+      <h3 className="font-bold text-lg text-gray-900 mb-4">How was your experience?</h3>
       
       {status === "error" && (
         <div className="mb-4 text-sm text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">
@@ -83,7 +83,7 @@ export function ReviewForm({ doctorId, doctorName }: { doctorId: string, doctorN
           rows={3}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder={`${doctorName} ke baare mein apne khayalat likhein...`}
+          placeholder={`Share your thoughts about ${doctorName}...`}
           className="w-full input-base resize-none"
           disabled={status === "loading"}
         />
@@ -94,7 +94,7 @@ export function ReviewForm({ doctorId, doctorName }: { doctorId: string, doctorN
         disabled={status === "loading"}
         className="btn-primary w-full justify-center"
       >
-        {status === "loading" ? "Submitting..." : "Review Submit Karein"}
+        {status === "loading" ? "Submitting..." : "Submit Review"}
       </button>
     </form>
   );

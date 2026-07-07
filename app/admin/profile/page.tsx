@@ -43,9 +43,9 @@ export default async function DoctorProfilePage() {
           <span>/</span>
           <span className="text-gray-900 font-medium">My Profile</span>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Mera Profile</h1>
+        <h1 className="text-2xl font-bold text-gray-900">My Profile</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Apni tafaaseel aur clinic information ko update karein.
+          Update your details and clinic information.
         </p>
       </div>
 

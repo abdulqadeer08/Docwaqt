@@ -19,7 +19,7 @@ interface DeleteButtonProps {
  */
 export function DeleteButton({
   action,
-  confirmMessage = "Yeh item delete karna chahte hain? Yeh wapas nahi ho sakta.",
+  confirmMessage = "Are you sure you want to delete this item? This action cannot be undone.",
   label = "Delete",
   size = "icon",
 }: DeleteButtonProps) {
@@ -38,7 +38,7 @@ export function DeleteButton({
       }
       // On success, server action redirects — component unmounts
     } catch {
-      setError("Kuch masla hua. Dobara try karein.");
+      setError("Something went wrong. Please try again.");
       setLoading(false);
     }
   };

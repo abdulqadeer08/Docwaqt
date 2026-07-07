@@ -12,30 +12,29 @@ async function getDashboardStats(session: any) {
   const supabase = await createClient();
 
   if (session.role === "super_admin") {
+    // Run ALL queries in parallel — counts + data fetches at the same time
     const [
       { count: doctorsCount },
       { count: schedulesCount },
       { count: pendingReviewsCount },
       { count: totalReviewsCount },
+      { data: latestDoctors },
+      { data: pendingReviews },
     ] = await Promise.all([
       supabase.from("doctors").select("*", { count: "exact", head: true }),
       supabase.from("doctor_schedules").select("*", { count: "exact", head: true }).eq("is_active", true),
       supabase.from("reviews").select("*", { count: "exact", head: true }).eq("is_approved", false),
       supabase.from("reviews").select("*", { count: "exact", head: true }),
+      supabase.from("doctors")
+        .select("id, full_name, specialty, is_verified, avg_rating, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5),
+      supabase.from("reviews")
+        .select("id, rating, comment, created_at, doctor:doctors(full_name)")
+        .eq("is_approved", false)
+        .order("created_at", { ascending: false })
+        .limit(5),
     ]);
-
-    const { data: latestDoctors } = await supabase
-      .from("doctors")
-      .select("id, full_name, specialty, is_verified, avg_rating, created_at")
-      .order("created_at", { ascending: false })
-      .limit(5);
-
-    const { data: pendingReviews } = await supabase
-      .from("reviews")
-      .select("id, rating, comment, created_at, doctor:doctors(full_name)")
-      .eq("is_approved", false)
-      .order("created_at", { ascending: false })
-      .limit(5);
 
     return {
       doctorsCount: doctorsCount ?? 0,
@@ -145,13 +144,13 @@ export default async function AdminDashboardPage() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Assalam-o-Alaikum, {greetingName}! 👋
+          <h1 className="text-2xl font-bold text-gray-900 animate-fade-in-up">
+            Welcome, {greetingName}! 👋
           </h1>
-          <p className="text-gray-500 mt-1 text-sm">
+          <p className="text-gray-500 mt-1 text-sm animate-fade-in-up-delay-1">
             {isSuperAdmin
-              ? "DoctorWaqt Admin Dashboard — yahan sab kuch manage karein"
-              : "Welcome to your Doctor Dashboard — apni details aur schedules yahan manage karein"}
+              ? "DoctorWaqt Admin Dashboard — manage everything from here"
+              : "Welcome to your Doctor Dashboard — manage your details and schedules here"}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -245,14 +244,14 @@ export default async function AdminDashboardPage() {
                 href="/admin/doctors"
                 className="text-xs font-medium text-[#1A6B3C] hover:underline"
               >
-                Sab dekhein →
+                View all →
               </a>
             </div>
             {stats.latestDoctors.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-gray-400 text-sm">Abhi koi doctor nahi hai</p>
+                <p className="text-gray-400 text-sm">No doctors available yet</p>
                 <a href="/admin/doctors/new" className="btn-primary text-sm mt-3 inline-flex">
-                  Doctor Add Karein
+                  Add Doctor
                 </a>
               </div>
             ) : (
@@ -301,7 +300,7 @@ export default async function AdminDashboardPage() {
               href="/admin/reviews"
               className="text-xs font-medium text-[#1A6B3C] hover:underline"
             >
-              Sab dekhein →
+              View all →
             </a>
           </div>
           {stats.pendingReviews.length === 0 ? (
@@ -312,7 +311,7 @@ export default async function AdminDashboardPage() {
                 </svg>
               </div>
               <p className="text-gray-400 text-sm">
-                {isSuperAdmin ? "Sab reviews approve ho gaye! 🎉" : "Koi review nahi mila."}
+                {isSuperAdmin ? "All reviews are approved! 🎉" : "No reviews found."}
               </p>
             </div>
           ) : (
@@ -338,7 +337,7 @@ export default async function AdminDashboardPage() {
                       href="/admin/reviews"
                       className="text-xs text-[#1A6B3C] font-medium mt-1.5 inline-block hover:underline"
                     >
-                      Review karein →
+                      Review now →
                     </a>
                   )}
                 </div>
@@ -358,7 +357,7 @@ export default async function AdminDashboardPage() {
               className="flex flex-col items-center gap-2 p-4 rounded-xl border text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 bg-emerald-50 text-emerald-700 border-emerald-200"
             >
               <span className="text-2xl">👨‍⚕️</span>
-              <span className="text-xs font-medium leading-tight">Doctor Add Karo</span>
+              <span className="text-xs font-medium leading-tight">Add Doctor</span>
             </a>
           )}
           {!isSuperAdmin && (
@@ -375,7 +374,7 @@ export default async function AdminDashboardPage() {
             className="flex flex-col items-center gap-2 p-4 rounded-xl border text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 bg-violet-50 text-violet-700 border-violet-200"
           >
             <span className="text-2xl">📅</span>
-            <span className="text-xs font-medium leading-tight">Schedule Add Karo</span>
+            <span className="text-xs font-medium leading-tight">Add Schedule</span>
           </a>
           <a
             href="/admin/reviews"
@@ -383,7 +382,7 @@ export default async function AdminDashboardPage() {
           >
             <span className="text-2xl">⭐</span>
             <span className="text-xs font-medium leading-tight">
-              {isSuperAdmin ? "Reviews Approve Karo" : "My Reviews"}
+              {isSuperAdmin ? "Approve Reviews" : "My Reviews"}
             </span>
           </a>
         </div>

@@ -92,7 +92,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── Redirect logged-in users away from /login ────────────────────────────
-  if (pathname === "/login" && user) {
+  // Skip redirect if user just logged out (query param safety net)
+  const isPostLogout = request.nextUrl.searchParams.get("logged_out") === "true";
+  if (pathname === "/login" && user && !isPostLogout) {
     const { data: roleData } = await supabase
       .from("user_roles")
       .select("role")

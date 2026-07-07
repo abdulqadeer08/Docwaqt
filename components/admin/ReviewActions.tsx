@@ -26,7 +26,7 @@ export function ReviewActions({ reviewId, isApproved = false }: ReviewActionsPro
   };
 
   const deleteReview = async () => {
-    if (!confirm("Is review ko permanently delete karna chahte hain?")) return;
+    if (!confirm("Are you sure you want to permanently delete this review?")) return;
     setLoading(true);
     await adminDeleteReview(reviewId);
     setLoading(false);

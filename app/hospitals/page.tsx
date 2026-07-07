@@ -61,7 +61,7 @@ export default async function HospitalsPage({ searchParams }: Props) {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="text" name="q" defaultValue={q}
-                placeholder="Hospital ka naam..."
+                placeholder="Search for a hospital..."
                 className="w-full pl-10 pr-4 py-3 text-gray-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm"
               />
             </div>
@@ -87,8 +87,8 @@ export default async function HospitalsPage({ searchParams }: Props) {
         ) : hospitals?.length === 0 ? (
           <div className="card p-12 text-center">
             <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-            <h2 className="text-xl font-bold text-gray-800 mb-1">Koi Hospital Nahi Mila</h2>
-            <p className="text-gray-500">Apni search badal kar dubara try karein.</p>
+            <h2 className="text-xl font-bold text-gray-800 mb-1">No Hospitals Found</h2>
+            <p className="text-gray-500">Try adjusting your search filters.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

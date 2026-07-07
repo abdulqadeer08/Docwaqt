@@ -1,8 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { DoctorForm } from "@/components/admin/DoctorForm";
 import type { Metadata } from "next";
-
-export const metadata: Metadata = { title: "Naya Doctor — Admin" };
+export const metadata: Metadata = { title: "New Doctor — Admin" };
 
 export default async function NewDoctorPage() {
   const supabase = await createClient();
@@ -21,11 +20,11 @@ export default async function NewDoctorPage() {
             Doctors
           </a>
           <span>/</span>
-          <span className="text-gray-900 font-medium">Naya Doctor</span>
+          <span className="text-gray-900 font-medium">New Doctor</span>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Naya Doctor Add Karein</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Add New Doctor</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Doctor ki poori details bharein — sab required hain * se marked.
+          Fill in the doctor's details — fields marked with * are required.
         </p>
       </div>
 

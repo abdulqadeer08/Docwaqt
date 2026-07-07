@@ -21,9 +21,9 @@ function LoginForm() {
   useEffect(() => {
     const msg = searchParams.get("message");
     if (msg === "signup_success") {
-      setSuccessMsg("Account ban gaya! Ab login karein.");
+      setSuccessMsg("Account created successfully! You can now sign in.");
     } else if (msg === "doctor_pending") {
-      setSuccessMsg("Aapka account ban gaya hai, lekin abhi pending approval hai. Admin ke approve karne par aap login kar sakenge.");
+      setSuccessMsg("Your account has been created and is pending approval. You can sign in once an admin approves it.");
     }
   }, [searchParams]);
 
@@ -41,9 +41,9 @@ function LoginForm() {
 
       if (authError) {
         if (authError.message.includes("Invalid login credentials")) {
-          setError("Email ya password galat hai. Dobara try karein.");
+          setError("Invalid email or password. Please try again.");
         } else if (authError.message.includes("Email not confirmed")) {
-          setError("Pehle apni email confirm karein. Inbox check karein.");
+          setError("Please confirm your email address first. Check your inbox.");
         } else {
           setError(authError.message);
         }
@@ -58,24 +58,24 @@ function LoginForm() {
           .eq("user_id", data.user.id)
           .single();
 
+        // Hard navigation — faster than router.push + router.refresh (avoids double render)
         if (roleData?.role) {
-          router.push("/admin/dashboard");
+          window.location.href = "/admin/dashboard";
         } else {
-          router.push(redirectTo === "/admin/dashboard" ? "/" : redirectTo);
+          window.location.href = redirectTo === "/admin/dashboard" ? "/" : redirectTo;
         }
-        router.refresh();
       }
     } catch {
-      setError("Kuch masla hua. Internet connection check karein.");
+      setError("Something went wrong. Please check your internet connection.");
       setLoading(false);
     }
   };
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8">
+    <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8 animate-fade-in-up">
       {/* Success Message */}
       {successMsg && (
-        <div className="mb-5 flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3 text-sm animate-[slideUp_0.3s_ease]">
+        <div className="mb-5 flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3 text-sm animate-slide-up">
           <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
           </svg>
@@ -85,7 +85,7 @@ function LoginForm() {
 
       {/* Error Message */}
       {error && (
-        <div className="mb-5 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm animate-[slideUp_0.3s_ease]">
+        <div className="mb-5 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm animate-slide-up">
           <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
           </svg>
@@ -112,7 +112,7 @@ function LoginForm() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="aapki@email.com"
+              placeholder="you@email.com"
               className="input-base pl-10"
               disabled={loading}
             />
@@ -126,7 +126,7 @@ function LoginForm() {
               Password
             </label>
             <Link href="/forgot-password" className="text-xs text-[#1A6B3C] hover:text-[#155230] font-medium transition-colors">
-              Password bhool gaye?
+              Forgot password?
             </Link>
           </div>
           <div className="relative">
@@ -142,7 +142,7 @@ function LoginForm() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Apna password likhein"
+              placeholder="Enter your password"
               className="input-base pl-10 pr-10"
               disabled={loading}
             />
@@ -150,7 +150,7 @@ function LoginForm() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-              aria-label={showPassword ? "Password chhupao" : "Password dikhao"}
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? (
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -179,11 +179,11 @@ function LoginForm() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
-              Login ho raha hai...
+              Signing in...
             </span>
           ) : (
             <span className="flex items-center justify-center gap-2">
-              Login Karein
+              Sign In
               <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
@@ -195,15 +195,15 @@ function LoginForm() {
       {/* Divider */}
       <div className="mt-6 flex items-center gap-3">
         <div className="flex-1 h-px bg-gray-200" />
-        <span className="text-xs text-gray-400 font-medium">YA</span>
+        <span className="text-xs text-gray-400 font-medium uppercase">Or</span>
         <div className="flex-1 h-px bg-gray-200" />
       </div>
 
       {/* Signup Link */}
       <p className="mt-6 text-center text-sm text-gray-600">
-        Naya account nahi hai?{" "}
+        Don&apos;t have an account?{" "}
         <Link href="/signup" className="font-semibold text-[#1A6B3C] hover:text-[#155230] transition-colors underline-offset-2 hover:underline">
-          Account Banayein
+          Create Account
         </Link>
       </p>
     </div>
@@ -231,8 +231,8 @@ export default function LoginPage() {
               Doctor<span className="text-[#1A6B3C]">Waqt</span>
             </span>
           </Link>
-          <h1 className="mt-6 text-3xl font-bold text-gray-900">Khush Amdeed!</h1>
-          <p className="mt-2 text-gray-500 text-sm">Apne account mein login karein</p>
+          <h1 className="mt-6 text-3xl font-bold text-gray-900 animate-fade-in-up">Welcome Back!</h1>
+          <p className="mt-2 text-gray-500 text-sm animate-fade-in-up-delay-1">Sign in to your account to continue</p>
         </div>
 
         {/* LoginForm in Suspense (required by Next.js for useSearchParams) */}
@@ -251,11 +251,10 @@ export default function LoginPage() {
 
         {/* Footer note */}
         <p className="mt-6 text-center text-xs text-gray-400">
-          Login karke aap ہماری{" "}
+          By signing in, you agree to our{" "}
           <Link href="/" className="underline hover:text-gray-600">Terms of Service</Link>
-          {" "}aur{" "}
-          <Link href="/" className="underline hover:text-gray-600">Privacy Policy</Link>{" "}
-          se mutafiq hain.
+          {" "}and{" "}
+          <Link href="/" className="underline hover:text-gray-600">Privacy Policy</Link>.
         </p>
       </div>
     </div>

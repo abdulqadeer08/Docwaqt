@@ -68,8 +68,8 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
     setError(null);
 
     // Validation
-    if (!form.full_name.trim()) return setError("Doctor ka naam zaroori hai.");
-    if (!form.city_id) return setError("City select karna zaroori hai.");
+    if (!form.full_name.trim()) return setError("Doctor name is required.");
+    if (!form.city_id) return setError("City selection is required.");
 
     setLoading(true);
     try {
@@ -102,13 +102,13 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
         }, 1500);
       }
     } catch {
-      setError("Kuch masla hua. Dobara try karein.");
+      setError("Something went wrong. Please try again.");
       setLoading(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm(`"${form.full_name}" ko delete karna chahte hain? Yeh wapas nahi ho sakta.`)) return;
+    if (!confirm(`Are you sure you want to delete "${form.full_name}"? This cannot be undone.`)) return;
     setLoading(true);
     try {
       const res = await deleteDoctor(initialData.id);
@@ -117,7 +117,7 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
         setLoading(false);
       }
     } catch {
-      setError("Kuch masla hua delete karne mein.");
+      setError("Something went wrong while deleting.");
       setLoading(false);
     }
   };
@@ -131,9 +131,9 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
           </svg>
         </div>
         <h3 className="text-lg font-bold text-gray-900 mb-1">
-          {mode === "create" ? "Doctor add ho gaya!" : "Doctor update ho gaya!"}
+          {mode === "create" ? "Doctor added successfully!" : "Doctor updated successfully!"}
         </h3>
-        <p className="text-gray-400 text-sm">List par wapas ja rahe hain...</p>
+        <p className="text-gray-400 text-sm">Returning to the list...</p>
       </div>
     );
   }
@@ -162,7 +162,7 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
         {/* Doctor Message */}
         {initialData?.request_message && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-            <h3 className="text-sm font-semibold text-amber-800 mb-1">Doctor ki Request Message:</h3>
+            <h3 className="text-sm font-semibold text-amber-800 mb-1">Doctor's Request Message:</h3>
             <p className="text-sm text-amber-700 italic">&quot;{initialData.request_message}&quot;</p>
           </div>
         )}
@@ -170,7 +170,7 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
         {/* Full Name */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Poora Naam <span className="text-red-500">*</span>
+            Full Name <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -278,7 +278,7 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
             onKeyDown={(e) => {
               if (e.key === "Enter") { e.preventDefault(); addQualification(); }
             }}
-            placeholder="MBBS, FCPS, MD... Enter daba ke add karein"
+            placeholder="MBBS, FCPS, MD... Press Enter to add"
             className="input-base flex-1"
             disabled={loading}
           />
@@ -358,7 +358,7 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
             <div>
               <p className="text-sm font-medium text-gray-700">Verified Doctor</p>
               <p className="text-xs text-gray-400">
-                Verified badge public profile par dikhega
+                Verified badge will be shown on the public profile
               </p>
             </div>
           </label>
@@ -381,7 +381,7 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
               disabled={loading}
               className="px-4 py-2.5 text-sm font-medium text-red-600 border-2 border-red-200 rounded-lg hover:bg-red-50 transition-all duration-150"
             >
-              Delete Karein
+              Delete
             </button>
           )}
           <button
@@ -396,12 +396,12 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Save ho raha hai...
+                Saving...
               </span>
             ) : mode === "create" ? (
-              "Doctor Add Karein"
+              "Add Doctor"
             ) : (
-              "Changes Save Karein"
+              "Save Changes"
             )}
           </button>
         </div>

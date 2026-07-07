@@ -25,14 +25,14 @@ export default function ForgotPasswordPage() {
       );
 
       if (resetError) {
-        setError("Email bhejne mein masla hua. Dobara try karein.");
+        setError("Error sending email. Please try again.");
         setLoading(false);
         return;
       }
 
       setSent(true);
     } catch {
-      setError("Kuch masla hua. Internet connection check karein.");
+      setError("Something went wrong. Please check your internet connection.");
     } finally {
       setLoading(false);
     }
@@ -56,13 +56,13 @@ export default function ForgotPasswordPage() {
               Doctor<span className="text-[#1A6B3C]">Waqt</span>
             </span>
           </Link>
-          <h1 className="mt-6 text-3xl font-bold text-gray-900">Password Reset</h1>
-          <p className="mt-2 text-gray-500 text-sm">
-            Email daalein — hum link bhejenge
+          <h1 className="mt-6 text-3xl font-bold text-gray-900 animate-fade-in-up">Password Reset</h1>
+          <p className="mt-2 text-gray-500 text-sm animate-fade-in-up-delay-1">
+            Enter your email and we'll send a link
           </p>
         </div>
 
-        <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8">
+        <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8 animate-fade-in-up-delay-2">
           {sent ? (
             /* Success state */
             <div className="text-center py-4">
@@ -71,15 +71,15 @@ export default function ForgotPasswordPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
               </div>
-              <h2 className="text-xl font-bold text-gray-900 mb-2">Email Bhej Di!</h2>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">Email Sent!</h2>
               <p className="text-gray-600 text-sm mb-2">
-                <span className="font-semibold text-gray-900">{email}</span> par password reset link bhej di gayi hai.
+                We have sent a password reset link to <span className="font-semibold text-gray-900">{email}</span>.
               </p>
               <p className="text-gray-400 text-xs mb-6">
-                Inbox nahi mila? Spam/Junk folder check karein.
+                Can't find the email? Check your Spam/Junk folder.
               </p>
               <Link href="/login" className="btn-primary inline-flex items-center gap-2 text-sm">
-                Login par wapas jayen
+                Back to Sign In
               </Link>
             </div>
           ) : (
@@ -111,7 +111,7 @@ export default function ForgotPasswordPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="aapki@email.com"
+                      placeholder="you@email.com"
                       className="input-base pl-10"
                       disabled={loading}
                     />
@@ -130,18 +130,18 @@ export default function ForgotPasswordPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                       </svg>
-                      Bhej raha hai...
+                      Sending...
                     </span>
                   ) : (
-                    "Reset Link Bhejein"
+                    "Send Reset Link"
                   )}
                 </button>
               </form>
 
               <p className="mt-6 text-center text-sm text-gray-600">
-                Yaad aa gaya?{" "}
+                Remember your password?{" "}
                 <Link href="/login" className="font-semibold text-[#1A6B3C] hover:text-[#155230] transition-colors underline-offset-2 hover:underline">
-                  Login Karein
+                  Sign In
                 </Link>
               </p>
             </>

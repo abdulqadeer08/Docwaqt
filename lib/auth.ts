@@ -1,12 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { cache } from "react";
 import type { UserSession, AdminRole } from "@/types";
 
 /**
  * Get the current authenticated session from Supabase.
  * Returns null if not authenticated.
+ * 
+ * Wrapped with React cache() — ensures only ONE call per server request,
+ * even if middleware, layout, and page all call getSession().
  */
-export async function getSession(): Promise<UserSession | null> {
+export const getSession = cache(async (): Promise<UserSession | null> => {
   try {
     const supabase = await createClient();
     const {
@@ -26,7 +30,7 @@ export async function getSession(): Promise<UserSession | null> {
   } catch {
     return null;
   }
-}
+});
 
 /**
  * Get the role record for a given user ID from the user_roles table.

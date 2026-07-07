@@ -66,7 +66,7 @@ export default async function AdminSchedulesPage() {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          Naya Schedule Add Karein
+          Add New Schedule
         </Link>
       </div>
 
@@ -78,10 +78,10 @@ export default async function AdminSchedulesPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </div>
-            <h3 className="text-gray-700 font-semibold mb-1">Koi schedule nahi hai abhi</h3>
-            <p className="text-gray-400 text-sm mb-4">Pehle hospital aur doctor add karein, phir schedule banayein</p>
+            <h3 className="text-gray-700 font-semibold mb-1">No schedules available</h3>
+            <p className="text-gray-400 text-sm mb-4">Add a hospital and doctor first, then create a schedule</p>
             <Link href="/admin/schedules/new" className="btn-primary text-sm">
-              Schedule Add Karein
+              Add Schedule
             </Link>
           </div>
         ) : (
@@ -91,7 +91,7 @@ export default async function AdminSchedulesPage() {
                 <tr>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Doctor</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Clinic</th>
-                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Din</th>
+                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Day</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Time</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Type</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Status</th>
@@ -142,7 +142,7 @@ export default async function AdminSchedulesPage() {
                         </Link>
                         <DeleteButton
                           action={deleteSchedule.bind(null, s.id)}
-                          confirmMessage="Is schedule ko delete karna chahte hain?"
+                          confirmMessage="Are you sure you want to delete this schedule?"
                         />
                       </div>
                     </td>

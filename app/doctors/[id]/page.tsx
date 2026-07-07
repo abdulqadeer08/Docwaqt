@@ -146,7 +146,7 @@ export default async function DoctorProfilePage({ params }: Props) {
             {hospitals.length === 0 ? (
               <div className="card p-8 text-center text-gray-500 bg-white">
                 <Clock className="w-10 h-10 mx-auto text-gray-300 mb-3" />
-                Koi schedule maujood nahi hai.
+                No schedules available.
               </div>
             ) : (
               hospitals.map((h: any) => (
@@ -213,7 +213,7 @@ export default async function DoctorProfilePage({ params }: Props) {
               {!reviews || reviews.length === 0 ? (
                 <div className="text-center p-8 bg-white rounded-xl border border-gray-100">
                   <FileText className="w-10 h-10 mx-auto text-gray-300 mb-3" />
-                  <p className="text-gray-500">Abhi tak koi review nahi hai. Pehle review dene wale banein!</p>
+                  <p className="text-gray-500">No reviews yet. Be the first to leave a review!</p>
                 </div>
               ) : (
                 <div className="space-y-4">

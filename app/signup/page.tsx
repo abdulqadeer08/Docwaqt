@@ -40,11 +40,11 @@ export default function SignupPage() {
   // Password strength checker
   const getPasswordStrength = (pass: string) => {
     if (pass.length === 0) return { score: 0, label: "", color: "" };
-    if (pass.length < 6) return { score: 1, label: "Kamzor", color: "bg-red-500" };
-    if (pass.length < 8) return { score: 2, label: "Theek hai", color: "bg-yellow-500" };
+    if (pass.length < 6) return { score: 1, label: "Weak", color: "bg-red-500" };
+    if (pass.length < 8) return { score: 2, label: "Fair", color: "bg-yellow-500" };
     if (/[A-Z]/.test(pass) && /[0-9]/.test(pass) && pass.length >= 8)
-      return { score: 3, label: "Mazboot", color: "bg-emerald-500" };
-    return { score: 2, label: "Theek hai", color: "bg-yellow-500" };
+      return { score: 3, label: "Strong", color: "bg-emerald-500" };
+    return { score: 2, label: "Fair", color: "bg-yellow-500" };
   };
 
   const strength = getPasswordStrength(password);
@@ -54,13 +54,13 @@ export default function SignupPage() {
     setError(null);
 
     // Validation
-    if (!fullName.trim()) return setError("Apna poora naam likhein.");
-    if (password.length < 6) return setError("Password kam se kam 6 characters ka hona chahiye.");
-    if (password !== confirmPassword) return setError("Dono passwords aik jaise nahi hain.");
+    if (!fullName.trim()) return setError("Please enter your full name.");
+    if (password.length < 6) return setError("Password must be at least 6 characters.");
+    if (password !== confirmPassword) return setError("Passwords do not match.");
     
     if (userType === "doctor") {
       if (!specialty.trim() || !pmdcNumber.trim() || !cityId) {
-        return setError("Doctor ki tamam maloomat dena zaroori hai.");
+        return setError("All doctor information is required.");
       }
     }
 
@@ -78,7 +78,7 @@ export default function SignupPage() {
         });
 
         if (authError) {
-          setError(authError.message.includes("User already registered") ? "Ye email pehle se registered hai." : authError.message);
+          setError(authError.message.includes("User already registered") ? "This email is already registered." : authError.message);
           setLoading(false);
           return;
         }
@@ -105,7 +105,7 @@ export default function SignupPage() {
         const data = await res.json();
         
         if (!res.ok) {
-          setError(data.error || "Kuch masla hua.");
+          setError(data.error || "Something went wrong.");
           setLoading(false);
           return;
         }
@@ -113,7 +113,7 @@ export default function SignupPage() {
         router.push("/login?message=doctor_pending");
       }
     } catch {
-      setError("Kuch masla hua. Internet connection check karein.");
+      setError("Something went wrong. Please check your internet connection.");
       setLoading(false);
     }
   };
@@ -137,11 +137,11 @@ export default function SignupPage() {
               Doctor<span className="text-[#1A6B3C]">Waqt</span>
             </span>
           </Link>
-          <h1 className="mt-6 text-3xl font-bold text-gray-900">Naya Account</h1>
-          <p className="mt-2 text-gray-500 text-sm">Aaj hi join karein — bilkul muft!</p>
+          <h1 className="mt-6 text-3xl font-bold text-gray-900 animate-fade-in-up">Create Account</h1>
+          <p className="mt-2 text-gray-500 text-sm animate-fade-in-up-delay-1">Join today — it's completely free!</p>
         </div>
 
-        <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8">
+        <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8 animate-fade-in-up-delay-2">
           
           {/* User Type Toggle */}
           <div className="flex bg-gray-100 p-1 rounded-xl mb-6">
@@ -150,14 +150,14 @@ export default function SignupPage() {
               onClick={() => setUserType("patient")}
               className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${userType === "patient" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
             >
-              Main Patient Hoon
+              I am a Patient
             </button>
             <button
               type="button"
               onClick={() => setUserType("doctor")}
               className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${userType === "doctor" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
             >
-              Main Doctor Hoon
+              I am a Doctor
             </button>
           </div>
 
@@ -174,13 +174,13 @@ export default function SignupPage() {
             
             {/* Common Fields */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Poora Naam</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Full Name</label>
               <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={userType === "doctor" ? "Dr. Ahmed Ali" : "Ahmed Ali"} className="input-base" disabled={loading} />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Email Address</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="aapki@email.com" className="input-base" disabled={loading} />
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" className="input-base" disabled={loading} />
             </div>
 
             {/* Doctor Specific Fields */}
@@ -207,7 +207,7 @@ export default function SignupPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Message for Admin (Optional)</label>
-                  <textarea rows={2} value={requestMessage} onChange={(e) => setRequestMessage(e.target.value)} placeholder="Apne clinic ya experience ke baare mein likhein..." className="input-base resize-none" disabled={loading} />
+                  <textarea rows={2} value={requestMessage} onChange={(e) => setRequestMessage(e.target.value)} placeholder="Briefly describe your experience or clinic..." className="input-base resize-none" disabled={loading} />
                 </div>
               </div>
             )}
@@ -215,21 +215,36 @@ export default function SignupPage() {
             {/* Password Fields */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
-              <input type={showPassword ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Kam se kam 6 characters" className="input-base" disabled={loading} />
+              <input type={showPassword ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" className="input-base" disabled={loading} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Password Dobara Likhein</label>
-              <input type={showConfirmPassword ? "text" : "password"} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Wohi password phir likhein" className={`input-base ${confirmPassword && confirmPassword !== password ? "border-red-300" : ""}`} disabled={loading} />
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirm Password</label>
+              <input type={showConfirmPassword ? "text" : "password"} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Type password again" className={`input-base ${confirmPassword && confirmPassword !== password ? "border-red-300 focus:border-red-500 focus:ring-red-200" : ""}`} disabled={loading} />
             </div>
 
-            <button type="submit" disabled={loading} className="w-full btn-primary py-3 text-base font-semibold mt-6">
-              {loading ? "Account ban raha hai..." : "Account Banayein"}
+            <button type="submit" disabled={loading} className="w-full btn-primary py-3 text-base font-semibold mt-6 relative overflow-hidden group">
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Creating account...
+                </span>
+              ) : (
+                <span className="flex items-center justify-center gap-2">
+                  Create Account
+                  <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                </span>
+              )}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-gray-600">
-            Pehle se account hai? <Link href="/login" className="font-semibold text-[#1A6B3C] hover:underline">Login Karein</Link>
+            Already have an account? <Link href="/login" className="font-semibold text-[#1A6B3C] hover:text-[#155230] hover:underline underline-offset-2 transition-colors">Sign In</Link>
           </p>
         </div>
       </div>

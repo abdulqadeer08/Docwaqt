@@ -5,9 +5,9 @@ import { SPECIALTIES, SPECIALTY_ICONS } from "@/types";
 import { LiveDoctors } from "@/components/public/LiveDoctors";
 
 export const metadata: Metadata = {
-  title: "DoctorWaqt — Sahi Doctor, Sahi Waqt",
+  title: "DoctorWaqt — Find the Right Doctor",
   description:
-    "Pakistan ka sab se bada doctor timetable platform. Apne shehar mein doctor dhundhein aur unka schedule dekhein.",
+    "Pakistan's largest doctor scheduling platform. Find doctors in your city and check their availability.",
 };
 
 const QUICK_CITIES = [
@@ -29,11 +29,11 @@ export default function HomePage() {
   return (
     <div className="pt-16">
       {/* ── Hero Section ────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-gradient-hero min-h-[580px] flex items-center">
+      <section className="relative overflow-hidden hero-gradient min-h-[580px] flex items-center">
         {/* Background decoration */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-20 -right-20 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-20 -right-20 w-96 h-96 bg-white/5 rounded-full blur-3xl float-slow" />
+          <div className="absolute -bottom-20 -left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl float-medium" />
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary-light/10 rounded-full blur-3xl" />
         </div>
 
@@ -46,20 +46,20 @@ export default function HomePage() {
             </div>
 
             {/* Heading */}
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-3 leading-tight">
-              Apne Shehar Ka{" "}
-              <span className="text-accent">Doctor</span> Dhundhein
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-3 leading-tight animate-fade-in-up">
+              Find the Best{" "}
+              <span className="text-accent">Doctors</span> Near You
             </h1>
-            <p className="text-lg md:text-xl font-urdu text-white/80 mb-2">
+            <p className="text-lg md:text-xl font-urdu text-white/80 mb-2 animate-fade-in-up-delay-1">
               سہی ڈاکٹر، سہی وقت
             </p>
-            <p className="text-white/70 text-base md:text-lg mb-10 max-w-xl mx-auto">
+            <p className="text-white/70 text-base md:text-lg mb-10 max-w-xl mx-auto animate-fade-in-up-delay-2">
               Find verified doctors, check their timetables, and get AI-powered
               healthcare guidance — all in one place.
             </p>
 
             {/* Search Box */}
-            <div className="bg-white rounded-2xl p-2 shadow-2xl max-w-2xl mx-auto mb-6">
+            <div className="bg-white rounded-2xl p-2 shadow-2xl max-w-2xl mx-auto mb-6 animate-fade-in-up-delay-3">
               <form
                 action="/search"
                 method="GET"
@@ -117,15 +117,15 @@ export default function HomePage() {
       </section>
 
       {/* ── Stats Bar ───────────────────────────────────────────────────── */}
-      <section className="bg-white border-b border-gray-100 py-6">
+      <section className="bg-white border-b border-gray-100 py-12">
         <div className="container-custom">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {STATS.map((stat) => (
-              <div key={stat.label} className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary mb-1">
+              <div key={stat.label} className="stat-card text-center">
+                <div className="text-3xl md:text-4xl font-black gradient-text mb-2">
                   {stat.value}
                 </div>
-                <div className="text-sm text-gray-500">{stat.label}</div>
+                <div className="text-sm font-medium text-gray-500 uppercase tracking-wider">{stat.label}</div>
               </div>
             ))}
           </div>
@@ -175,17 +175,17 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 md:gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4 md:gap-6">
             {SPECIALTIES.map((specialty) => (
               <Link
                 key={specialty}
                 href={`/search?specialty=${encodeURIComponent(specialty)}`}
-                className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-100 hover:border-primary hover:bg-primary-50 transition-all duration-200 text-center"
+                className="specialty-card group"
               >
-                <span className="text-3xl group-hover:scale-110 transition-transform duration-200">
+                <span className="text-3xl group-hover:scale-110 transition-transform duration-300 drop-shadow-sm">
                   {SPECIALTY_ICONS[specialty]}
                 </span>
-                <span className="text-xs font-medium text-gray-600 group-hover:text-primary leading-tight">
+                <span className="text-xs font-semibold text-gray-700 group-hover:text-primary leading-tight mt-1 relative z-10">
                   {specialty}
                 </span>
               </Link>
