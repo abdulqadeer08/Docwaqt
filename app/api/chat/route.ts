@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import OpenAI from "openai";
+import pdf from "pdf-parse";
+import mammoth from "mammoth";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -21,13 +23,12 @@ function getOpenRouterClient() {
 }
 
 // ─── Model Fallback Chain ─────────────────────────────────────────────────────
-// Jab pehla model fail ho (rate limit / down), tou agla try hoga automatically
 const MODEL_CHAIN = [
-  "google/gemini-2.5-flash-lite-preview-09-2025", // Primary — Cheapest Gemini
-  "google/gemini-3.1-flash-lite",                  // Fallback 1 — Gemini 3.1 Flash Lite
-  "meta-llama/llama-3.3-70b-instruct:free",        // Fallback 2 — Free Llama 3.3
-  "qwen/qwen3-next-80b-a3b-instruct:free",         // Fallback 3 — Free Qwen 3
-  "deepseek/deepseek-chat-v3-0324",                // Fallback 4 — DeepSeek V3 (paid but cheap)
+  "google/gemini-2.5-flash-lite-preview-09-2025", 
+  "google/gemini-3.1-flash-lite",                  
+  "meta-llama/llama-3.3-70b-instruct:free",        
+  "qwen/qwen3-next-80b-a3b-instruct:free",         
+  "deepseek/deepseek-chat-v3-0324",                
 ];
 
 // ─── Tool Definitions (OpenAI-compatible format) ──────────────────────────────
@@ -137,12 +138,11 @@ async function dbGetDoctorSchedules(doctorId: string) {
   return { schedules: formatted };
 }
 
-// ── Get doctors available RIGHT NOW ──────────────────────────────────────────
 async function dbGetAvailableNow(city?: string, specialty?: string) {
   const supabase = createServiceClient();
 
   const now         = new Date();
-  const currentDay  = now.getDay(); // 0=Sun, 1=Mon, ... 6=Sat
+  const currentDay  = now.getDay(); 
   const hh          = now.getHours().toString().padStart(2, "0");
   const mm          = now.getMinutes().toString().padStart(2, "0");
   const currentTime = `${hh}:${mm}:00`;
@@ -273,6 +273,13 @@ When user asks about a specific doctor's timings:
 2. Call \`get_doctor_schedules\` with that ID
 3. Present schedule clearly and conversationally.
 
+══ IMAGE & LAB REPORT READING (AI VISION) ══
+If the user uploads an image of a lab report, prescription, or a symptom (like a skin condition):
+1. Extract and explain the key findings in simple language.
+2. If any values are abnormal (e.g. high sugar, low hemoglobin), gently point them out.
+3. Suggest the relevant medical specialty to consult (e.g., "Aapko Endocrinologist ko dikhana chahiye").
+4. ALWAYS add a strong disclaimer specifically for images: "⚠️ Yeh sirf AI ka andaza hai. Barae meharbani kisi doctor ko zaroor check karwayen."
+
 ══ RULES ══
 - NEVER make up doctor names, timings, or hospitals — only use database results.
 - If no results are found, say so honestly and suggest alternatives.
@@ -305,21 +312,62 @@ export async function POST(req: Request) {
     ];
 
     for (const m of messages) {
-      const text = Array.isArray(m.content)
-        ? m.content.map((c: any) => c.text || "").join(" ")
-        : String(m.content || "");
+      let contentToPush: any = m.content;
+
+      if (m.role === "user" && Array.isArray(m.content)) {
+        const newContent = [];
+        for (const c of m.content) {
+          if (c.type === "image_url") {
+            const url = c.image_url?.url || "";
+            if (url.startsWith("data:application/pdf")) {
+               const base64Data = url.split(",")[1];
+               const buffer = Buffer.from(base64Data, 'base64');
+               try {
+                 const data = await pdf(buffer);
+                 newContent.push({ type: "text", text: `[Attached PDF Document]\n${data.text}` });
+               } catch(e) {
+                 newContent.push({ type: "text", text: `[Error reading PDF]` });
+               }
+            } else if (url.startsWith("data:application/vnd.openxmlformats") || url.startsWith("data:application/msword")) {
+               const base64Data = url.split(",")[1];
+               const buffer = Buffer.from(base64Data, 'base64');
+               try {
+                 const data = await mammoth.extractRawText({ buffer });
+                 newContent.push({ type: "text", text: `[Attached Word Document]\n${data.value}` });
+               } catch(e) {
+                 newContent.push({ type: "text", text: `[Error reading Document]` });
+               }
+            } else if (url.startsWith("data:text/plain")) {
+               const base64Data = url.split(",")[1];
+               const text = Buffer.from(base64Data, 'base64').toString('utf-8');
+               newContent.push({ type: "text", text: `[Attached Text File]\n${text}` });
+            } else {
+               newContent.push(c);
+            }
+          } else {
+            newContent.push(c);
+          }
+        }
+        contentToPush = newContent;
+      }
 
       if (m.role === "user") {
-        chatMessages.push({ role: "user", content: text });
+        chatMessages.push({ role: "user", content: contentToPush });
       } else if (m.role === "assistant") {
-        chatMessages.push({ role: "assistant", content: text });
+        // Assistant responses from our backend are text
+        const textStr = Array.isArray(m.content) 
+          ? m.content.find((c: any) => c.type === 'text')?.text || "" 
+          : String(m.content || "");
+        chatMessages.push({ role: "assistant", content: textStr });
+      } else if (m.role === "tool") {
+        chatMessages.push({ role: "tool", tool_call_id: m.tool_call_id, content: m.content });
       }
     }
 
     // Ensure last message is from user
     const lastMsg = chatMessages[chatMessages.length - 1];
-    if (lastMsg.role !== "user" || !(lastMsg.content as string)?.trim()) {
-      return NextResponse.json({ error: "Empty message." }, { status: 400 });
+    if (lastMsg?.role !== "user") {
+      return NextResponse.json({ error: "Empty or invalid message." }, { status: 400 });
     }
 
     let lastError: any = null;
@@ -327,91 +375,127 @@ export async function POST(req: Request) {
     // ── Model Fallback Loop ──────────────────────────────────────────────────
     for (const modelName of MODEL_CHAIN) {
       try {
-        // Clone messages for this attempt (tool calls modify the array)
         const attemptMessages = [...chatMessages];
 
-        // ── Agentic Tool-Calling Loop (max 6 rounds) ─────────────────────────
         let loopCount = 0;
-        let finalText: string | null = null;
+        let finalStream: ReadableStream | null = null;
 
         while (loopCount < 6) {
-          const response = await client.chat.completions.create({
+          // Attempt streaming first to see if it's text or tools
+          const responseStream = (await client.chat.completions.create({
             model: modelName,
             messages: attemptMessages,
             tools: TOOLS,
             tool_choice: "auto",
-          });
+            stream: true,
+          })) as unknown as AsyncIterable<any>;
 
-          const choice = response.choices?.[0];
-          if (!choice) {
-            finalText = "Jawab generate karne mein masla hua. Dobara koshish karein.";
+          const iterator = responseStream[Symbol.asyncIterator]();
+          const firstChunk = await iterator.next();
+
+          if (firstChunk.done) {
             break;
           }
 
-          const assistantMessage = choice.message;
+          const delta = firstChunk.value.choices?.[0]?.delta;
 
-          // Check if the model wants to call tools
-          if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
-            // Add assistant message with tool_calls to history
-            attemptMessages.push(assistantMessage);
+          // If it wants to call tools, we make a non-streaming call to parse JSON cleanly
+          if (delta?.tool_calls) {
+            const response = await client.chat.completions.create({
+              model: modelName,
+              messages: attemptMessages,
+              tools: TOOLS,
+              tool_choice: "auto",
+              stream: false,
+            });
 
-            // Execute all tool calls in parallel
-            const toolResults = await Promise.all(
-              assistantMessage.tool_calls.map(async (tc: any) => {
-                let args: any = {};
-                try {
-                  args = typeof tc.function.arguments === "string"
-                    ? JSON.parse(tc.function.arguments)
-                    : tc.function.arguments;
-                } catch {
-                  args = {};
-                }
-                const result = await handleToolCall(tc.function.name, args);
-                return {
-                  role: "tool" as const,
-                  tool_call_id: tc.id,
-                  content: JSON.stringify(result),
-                };
-              })
-            );
+            const choice = response.choices?.[0];
+            if (!choice) break;
 
-            // Add all tool results to history
-            attemptMessages.push(...toolResults);
-            loopCount++;
+            const assistantMessage = choice.message;
+
+            if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
+              attemptMessages.push(assistantMessage);
+
+              const toolResults = await Promise.all(
+                assistantMessage.tool_calls.map(async (tc: any) => {
+                  let args: any = {};
+                  try {
+                    args = typeof tc.function.arguments === "string"
+                      ? JSON.parse(tc.function.arguments)
+                      : tc.function.arguments;
+                  } catch {
+                    args = {};
+                  }
+                  const result = await handleToolCall(tc.function.name, args);
+                  return {
+                    role: "tool" as const,
+                    tool_call_id: tc.id,
+                    content: JSON.stringify(result),
+                  };
+                })
+              );
+
+              attemptMessages.push(...toolResults);
+              loopCount++;
+            } else {
+              break; // Fallback text?
+            }
           } else {
-            // No tool calls — we have the final text response
-            finalText = assistantMessage.content || "";
-            break;
+            // It's a text response! Stream it.
+            finalStream = new ReadableStream({
+              async start(controller) {
+                if (delta?.content) {
+                  controller.enqueue(new TextEncoder().encode(delta.content));
+                }
+                try {
+                  while (true) {
+                    const nextChunk = await iterator.next();
+                    if (nextChunk.done) break;
+                    
+                    const content = nextChunk.value.choices?.[0]?.delta?.content;
+                    if (content) {
+                      controller.enqueue(new TextEncoder().encode(content));
+                    }
+                  }
+                } catch (e) {
+                  console.error("Stream reading error", e);
+                }
+                controller.close();
+              }
+            });
+            break; // Break the tool loop
           }
         }
 
-        // If loop exhausted, try to get whatever text we have
-        if (!finalText) {
-          finalText = "Jawab generate karne mein masla hua. Dobara koshish karein.";
+        if (finalStream) {
+          console.log(`[Chat] ✅ Model used: ${modelName} (Streaming)`);
+          return new Response(finalStream, {
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "Cache-Control": "no-cache",
+            },
+          });
+        } else {
+          return NextResponse.json({
+            role: "assistant",
+            content: [{ type: "text", text: "Jawab generate karne mein masla hua. Dobara koshish karein." }]
+          });
         }
-
-        console.log(`[Chat] ✅ Model used: ${modelName}`);
-        return NextResponse.json({
-          role: "assistant",
-          content: [{ type: "text", text: finalText }]
-        });
 
       } catch (modelError: any) {
         const status = modelError?.status || modelError?.response?.status;
         console.warn(`[Chat] ❌ Model ${modelName} failed (${status}):`, modelError?.message);
         lastError = modelError;
 
-        // Retry-able errors: rate limit (429), server error (503/502), model not found (404), bad request (400)
         if ([429, 503, 502, 404, 400].includes(status)) {
-          continue; // Try next model in the chain
+          continue; 
         }
 
-        // For auth errors or unknown errors, don't retry
         throw modelError;
       }
     }
 
-    // All models failed
     console.error("[Chat] All models in fallback chain failed:", lastError?.message);
     return NextResponse.json({
       role: "assistant",

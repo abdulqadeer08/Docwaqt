@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, Send, X, Sparkles, Mic, Volume2, Square } from "lucide-react";
+import { MessageSquare, Send, X, Sparkles, Mic, Volume2, Square, Paperclip, FileText } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface Message {
   role: "user" | "assistant";
-  content: string;
+  content: string | any[];
   timestamp: string;
 }
 
@@ -19,48 +19,37 @@ const QUICK_SUGGESTIONS = [
 
 const containsUrduScript = (text: string) => /[\u0600-\u06FF]/.test(text);
 
+const extractText = (content: string | any[]): string => {
+  if (typeof content === "string") return content;
+  return content.find((c: any) => c.type === "text")?.text || "";
+};
+
+const extractImageUrl = (content: string | any[]): string | null => {
+  if (typeof content === "string") return null;
+  const item = content.find((c: any) => c.type === "image_url");
+  if (!item) return null;
+  return item.image_url.url; // Returns base64
+};
+
+const getFileType = (base64Url: string) => {
+  if (base64Url.startsWith("data:application/pdf")) return "pdf";
+  if (base64Url.startsWith("data:application/vnd.openxmlformats") || base64Url.startsWith("data:application/msword")) return "doc";
+  return "image";
+};
+
 export function AIChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [loading, setLoading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<{ url: string; name: string; type: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Voice states
-  const [isRecording, setIsRecording] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const recognitionRef = useRef<any>(null);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  // Initialize Speech Recognition
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        recognitionRef.current = new SpeechRecognition();
-        recognitionRef.current.continuous = false;
-        recognitionRef.current.interimResults = false;
-        
-        // Defaulting to ur-PK so it catches Urdu and Roman Urdu better
-        recognitionRef.current.lang = "ur-PK";
-
-        recognitionRef.current.onresult = (event: any) => {
-          const transcript = event.results[0][0].transcript;
-          setInputValue((prev) => prev ? `${prev} ${transcript}` : transcript);
-          setIsRecording(false);
-        };
-
-        recognitionRef.current.onerror = (event: any) => {
-          console.error("Speech recognition error", event.error);
-          setIsRecording(false);
-        };
-
-        recognitionRef.current.onend = () => {
-          setIsRecording(false);
-        };
-      }
-    }
-  }, []);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     try {
@@ -95,7 +84,7 @@ export function AIChatbot() {
   useEffect(() => { scrollToBottom("smooth"); }, [messages, loading]);
 
   const handleSendMessage = async (textToSend: string) => {
-    if (!textToSend.trim() || loading) return;
+    if ((!textToSend.trim() && !selectedFile) || loading) return;
 
     // Stop speaking if new message sent
     if (isSpeaking) {
@@ -103,9 +92,18 @@ export function AIChatbot() {
       setIsSpeaking(false);
     }
 
+    let messageContent: any = textToSend;
+    if (selectedFile) {
+      messageContent = [];
+      if (textToSend.trim()) messageContent.push({ type: "text", text: textToSend });
+      // We pass the base64 url via image_url object for all files. 
+      // The backend will check the mime type inside the base64 and parse accordingly.
+      messageContent.push({ type: "image_url", image_url: { url: selectedFile.url } });
+    }
+
     const userMessage: Message = {
       role: "user",
-      content: textToSend,
+      content: messageContent,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
@@ -113,6 +111,7 @@ export function AIChatbot() {
     setMessages(newMessages);
     saveChatHistory(newMessages);
     setInputValue("");
+    setSelectedFile(null);
     setLoading(true);
 
     try {
@@ -123,27 +122,64 @@ export function AIChatbot() {
       });
 
       if (!res.ok) throw new Error("API call failed");
-      const data = await res.json();
-      const rawText = data.content?.[0]?.text || data.content || "Sorry, I couldn't process that.";
+
+      const contentType = res.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        // Fallback for non-streaming error responses
+        const data = await res.json();
+        const rawText = data.content?.[0]?.text || data.content || "Sorry, I couldn't process that.";
+        const assistantMessage: Message = {
+          role: "assistant",
+          content: rawText,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        const updatedHistory = [...newMessages, assistantMessage];
+        setMessages(updatedHistory);
+        saveChatHistory(updatedHistory);
+        setLoading(false);
+        return;
+      }
+
+      // Handle streaming response
+      const reader = res.body?.getReader();
+      if (!reader) throw new Error("No reader available");
+
+      const decoder = new TextDecoder();
+      let streamedContent = "";
 
       const assistantMessage: Message = {
         role: "assistant",
-        content: rawText,
+        content: "",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
-      const updatedHistory = [...newMessages, assistantMessage];
-      setMessages(updatedHistory);
-      saveChatHistory(updatedHistory);
-      
-      // Auto-read aloud (Optional - disabled by default to not annoy users, they can click volume manually)
+      setMessages([...newMessages, assistantMessage]);
+      setLoading(false); // Hide spinner when streaming starts
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        streamedContent += chunk;
+
+        setMessages(prev => {
+          const updated = [...prev];
+          updated[updated.length - 1].content = streamedContent;
+          return updated;
+        });
+      }
+
+      // Save to history when stream finishes
+      const finalHistory = [...newMessages, { ...assistantMessage, content: streamedContent }];
+      saveChatHistory(finalHistory);
+
     } catch (err) {
       setMessages(prev => [...prev, {
         role: "assistant",
         content: "Network error. Please try again.",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }]);
-    } finally {
       setLoading(false);
     }
   };
@@ -168,22 +204,88 @@ export function AIChatbot() {
   };
 
   // Voice Recording Toggle
-  const toggleRecording = () => {
-    if (!recognitionRef.current) {
-      alert("Aapka browser voice recording support nahi karta. Please Chrome ya Edge use karein.");
-      return;
-    }
-    
+  const toggleRecording = async () => {
     if (isRecording) {
-      recognitionRef.current.stop();
+      if (mediaRecorderRef.current) {
+        mediaRecorderRef.current.stop();
+      }
       setIsRecording(false);
+      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+      setRecordingTime(0);
     } else {
       try {
-        recognitionRef.current.start();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = mediaRecorder;
+        audioChunksRef.current = [];
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+
+        mediaRecorder.onstop = async () => {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = async () => {
+            const base64Audio = (reader.result as string).split(',')[1];
+            setLoading(true);
+            try {
+              const res = await fetch("/api/transcribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ base64Audio, mimeType: 'audio/webm' }),
+              });
+              const data = await res.json();
+              if (data.text) {
+                // Send transcribed text automatically
+                handleSendMessage(data.text);
+              } else {
+                alert("Voice note samajh nahi aayi. Please try again.");
+                setLoading(false);
+              }
+            } catch (e) {
+              console.error(e);
+              alert("Network error processing voice note.");
+              setLoading(false);
+            }
+          };
+          
+          stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorder.start();
         setIsRecording(true);
-      } catch (e) {
-        console.error("Could not start recording:", e);
+        setRecordingTime(0);
+        timerIntervalRef.current = setInterval(() => {
+          setRecordingTime(prev => prev + 1);
+        }, 1000);
+      } catch (err) {
+        console.error("Microphone access denied", err);
+        alert("Microphone access denied. Please allow microphone permissions.");
       }
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert("File size should be less than 5MB");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const url = reader.result as string;
+        setSelectedFile({
+          url,
+          name: file.name,
+          type: getFileType(url)
+        });
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -250,7 +352,10 @@ export function AIChatbot() {
             <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-[#F8FAFC]">
               {messages.map((msg, index) => {
                 const isUser = msg.role === "user";
-                const isUrdu = containsUrduScript(msg.content);
+                const textContent = extractText(msg.content);
+                const fileUrl = extractImageUrl(msg.content);
+                const fileType = fileUrl ? getFileType(fileUrl) : null;
+                const isUrdu = containsUrduScript(textContent);
                 
                 return (
                   <div key={index} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
@@ -258,14 +363,25 @@ export function AIChatbot() {
                       isUser ? "bg-[#0F5C34] text-white border-transparent rounded-tr-none" 
                              : "bg-white text-[#0F172A] border-[#E2E8F0] rounded-tl-none group"
                     }`}>
+                      {fileUrl && fileType === "image" && (
+                        <img src={fileUrl} alt="Uploaded attachment" className="w-full max-h-48 object-cover rounded-xl mb-2 border border-black/10" />
+                      )}
+                      {fileUrl && fileType !== "image" && (
+                        <div className="flex items-center gap-2 bg-black/10 p-2 rounded-lg mb-2">
+                          <FileText className="w-6 h-6 text-emerald-100" />
+                          <span className="text-xs font-medium text-emerald-50 truncate max-w-[150px]">Document attached</span>
+                        </div>
+                      )}
+                      {textContent && (
                       <p className={`text-sm leading-relaxed whitespace-pre-wrap ${isUrdu ? "font-urdu text-base text-right leading-loose" : ""}`}>
-                        {msg.content.split(/(\*\*.*?\*\*)/g).map((part, i) => {
+                        {textContent.split(/(\*\*.*?\*\*)/g).map((part, i) => {
                           if (part.startsWith("**") && part.endsWith("**")) {
                             return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>;
                           }
                           return <span key={i}>{part}</span>;
                         })}
                       </p>
+                      )}
                       
                       <div className={`flex items-center justify-between mt-2 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
                         <span className={`text-[10px] font-medium ${isUser ? "text-emerald-100/60" : "text-[#94A3B8]"}`}>
@@ -273,9 +389,9 @@ export function AIChatbot() {
                         </span>
                         
                         {/* Speaker Button for AI */}
-                        {!isUser && (
+                        {!isUser && textContent && (
                           <button
-                            onClick={() => speakText(msg.content)}
+                            onClick={() => speakText(textContent)}
                             title="Parh kar sunao"
                             className="text-[#94A3B8] hover:text-[#0F5C34] p-1 rounded-full hover:bg-emerald-50 transition-colors opacity-0 group-hover:opacity-100"
                           >
@@ -314,40 +430,80 @@ export function AIChatbot() {
             )}
 
             {/* Input form */}
-            <form onSubmit={handleSubmit} className="p-3 bg-white border-t border-[#E2E8F0] flex gap-2 items-center">
-              <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Message ya symptoms likhein..."
-                className="flex-1 px-4 py-2.5 bg-[#F1F5F9] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0F5C34]/20"
-                disabled={loading}
-              />
-              <div className="flex items-center gap-1.5">
-                {/* Voice Input Button */}
+            <div className="bg-white border-t border-[#E2E8F0] p-3 flex flex-col gap-2">
+              {selectedFile && (
+                <div className="relative flex items-center bg-[#F8FAFC] rounded-xl border border-gray-200 shadow-sm p-2 ml-2 w-max pr-8">
+                  {selectedFile.type === "image" ? (
+                    <img src={selectedFile.url} alt="Preview" className="w-10 h-10 object-cover rounded-lg mr-2" />
+                  ) : (
+                    <FileText className="w-10 h-10 p-2 bg-emerald-100 text-emerald-600 rounded-lg mr-2" />
+                  )}
+                  <div className="flex flex-col">
+                    <span className="text-xs font-medium text-gray-700 max-w-[150px] truncate">{selectedFile.name}</span>
+                    <span className="text-[10px] text-gray-500 uppercase">{selectedFile.type}</span>
+                  </div>
+                  <button type="button" onClick={() => setSelectedFile(null)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600 shadow-md">
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+              <form onSubmit={handleSubmit} className="flex gap-2 items-center">
+                <input
+                  type="file"
+                  accept="image/*,.pdf,.doc,.docx,.txt"
+                  ref={fileInputRef}
+                  className="hidden"
+                  onChange={handleFileUpload}
+                />
                 <button
                   type="button"
-                  onClick={toggleRecording}
-                  title="Bol kar likhein"
-                  className={`p-2.5 rounded-xl transition-all ${
-                    isRecording 
-                      ? "bg-red-50 text-red-500 border border-red-200 animate-pulse" 
-                      : "text-[#64748B] hover:text-[#0F5C34] hover:bg-[#F1F5F9] border border-transparent"
-                  }`}
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Upload lab report or prescription"
+                  className="p-2.5 text-[#64748B] hover:text-[#0F5C34] hover:bg-[#F1F5F9] rounded-xl transition-all"
                 >
-                  <Mic className="w-5 h-5" />
+                  <Paperclip className="w-5 h-5" />
                 </button>
-                
-                {/* Send Button */}
-                <button
-                  type="submit"
-                  disabled={!inputValue.trim() || loading}
-                  className="p-2.5 bg-[#0F5C34] text-white rounded-xl hover:bg-[#0A3E23] disabled:bg-[#E2E8F0] disabled:text-[#94A3B8] transition-all"
-                >
-                  <Send className="w-5 h-5" />
-                </button>
-              </div>
-            </form>
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  placeholder="Message ya symptoms likhein..."
+                  className="flex-1 px-4 py-2.5 bg-[#F1F5F9] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0F5C34]/20"
+                  disabled={loading}
+                />
+                <div className="flex items-center gap-1.5">
+                  {/* Voice Input Button */}
+                  <button
+                    type="button"
+                    onClick={toggleRecording}
+                    title={isRecording ? "Stop Recording" : "Voice Note bhejein"}
+                    className={`flex items-center justify-center p-2.5 rounded-xl transition-all ${
+                      isRecording 
+                        ? "bg-red-50 text-red-500 border border-red-200 animate-pulse w-20" 
+                        : "text-[#64748B] hover:text-[#0F5C34] hover:bg-[#F1F5F9] border border-transparent w-10"
+                    }`}
+                  >
+                    {isRecording ? (
+                      <>
+                        <Square className="w-4 h-4 fill-current mr-1" />
+                        <span className="text-xs font-bold font-mono">0:{recordingTime.toString().padStart(2, '0')}</span>
+                      </>
+                    ) : (
+                      <Mic className="w-5 h-5" />
+                    )}
+                  </button>
+                  
+                  {/* Send Button */}
+                  <button
+                    type="submit"
+                    disabled={(!inputValue.trim() && !selectedFile) || loading}
+                    className="p-2.5 bg-[#0F5C34] text-white rounded-xl hover:bg-[#0A3E23] disabled:bg-[#E2E8F0] disabled:text-[#94A3B8] transition-all"
+                  >
+                    <Send className="w-5 h-5" />
+                  </button>
+                </div>
+              </form>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

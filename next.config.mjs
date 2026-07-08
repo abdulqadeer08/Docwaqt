@@ -26,6 +26,7 @@ const nextConfig = {
 
   // ── Performance Optimizations ──────────────────────────────────────────────
   experimental: {
+    serverComponentsExternalPackages: ["pdf-parse"],
     // Tree-shake heavy packages — sirf jo use ho wo bundle ho
     optimizePackageImports: [
       "lucide-react",
