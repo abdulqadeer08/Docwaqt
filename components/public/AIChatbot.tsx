@@ -259,7 +259,12 @@ export function AIChatbot() {
                              : "bg-white text-[#0F172A] border-[#E2E8F0] rounded-tl-none group"
                     }`}>
                       <p className={`text-sm leading-relaxed whitespace-pre-wrap ${isUrdu ? "font-urdu text-base text-right leading-loose" : ""}`}>
-                        {msg.content}
+                        {msg.content.split(/(\*\*.*?\*\*)/g).map((part, i) => {
+                          if (part.startsWith("**") && part.endsWith("**")) {
+                            return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>;
+                          }
+                          return <span key={i}>{part}</span>;
+                        })}
                       </p>
                       
                       <div className={`flex items-center justify-between mt-2 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
