@@ -4,26 +4,29 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Shield, CheckCircle2, Star } from "lucide-react";
 
-// ── Inner form — uses useSearchParams so must be inside Suspense ──────────────
+// ── Inner form ────────────────────────────────────────────────────────────────
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") || "/";
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email,        setEmail]        = useState("");
+  const [password,     setPassword]     = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [loading,      setLoading]      = useState(false);
+  const [error,        setError]        = useState<string | null>(null);
+  const [successMsg,   setSuccessMsg]   = useState<string | null>(null);
 
   useEffect(() => {
     const msg = searchParams.get("message");
     if (msg === "signup_success") {
       setSuccessMsg("Account created successfully! You can now sign in.");
     } else if (msg === "doctor_pending") {
-      setSuccessMsg("Your account has been created and is pending approval. You can sign in once an admin approves it.");
+      setSuccessMsg(
+        "Your account has been created and is pending approval. You can sign in once an admin approves it."
+      );
     }
   }, [searchParams]);
 
@@ -58,7 +61,6 @@ function LoginForm() {
           .eq("user_id", data.user.id)
           .single();
 
-        // Hard navigation — faster than router.push + router.refresh (avoids double render)
         if (roleData?.role) {
           window.location.href = "/admin/dashboard";
         } else {
@@ -72,190 +74,240 @@ function LoginForm() {
   };
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8 animate-fade-in-up">
-      {/* Success Message */}
+    <form onSubmit={handleLogin} className="space-y-5">
+      {/* Success alert */}
       {successMsg && (
-        <div className="mb-5 flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3 text-sm animate-slide-up">
-          <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-          </svg>
-          {successMsg}
+        <div className="flex items-start gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700
+                        rounded-xl px-4 py-3.5 text-sm animate-slide-up">
+          <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <span>{successMsg}</span>
         </div>
       )}
 
-      {/* Error Message */}
+      {/* Error alert */}
       {error && (
-        <div className="mb-5 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm animate-slide-up">
-          <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+        <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700
+                        rounded-xl px-4 py-3.5 text-sm animate-slide-up">
+          <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
           </svg>
-          {error}
+          <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleLogin} className="space-y-5">
-        {/* Email */}
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
-            Email Address
+      {/* Email */}
+      <div>
+        <label htmlFor="email" className="block text-sm font-semibold text-[#334155] mb-2">
+          Email Address
+        </label>
+        <div className="relative">
+          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-[#94A3B8]" />
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@email.com"
+            className="input-base pl-10"
+            disabled={loading}
+          />
+        </div>
+      </div>
+
+      {/* Password */}
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <label htmlFor="password" className="block text-sm font-semibold text-[#334155]">
+            Password
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@email.com"
-              className="input-base pl-10"
-              disabled={loading}
-            />
-          </div>
+          <Link
+            href="/forgot-password"
+            className="text-xs font-semibold text-[#0F5C34] hover:text-[#0A3E23] transition-colors"
+          >
+            Forgot password?
+          </Link>
         </div>
-
-        {/* Password */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
-            </label>
-            <Link href="/forgot-password" className="text-xs text-[#1A6B3C] hover:text-[#155230] font-medium transition-colors">
-              Forgot password?
-            </Link>
-          </div>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="input-base pl-10 pr-10"
-              disabled={loading}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                </svg>
-              ) : (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              )}
-            </button>
-          </div>
+        <div className="relative">
+          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-[#94A3B8]" />
+          <input
+            id="password"
+            type={showPassword ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+            className="input-base pl-10 pr-11"
+            disabled={loading}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#64748B] transition-colors"
+          >
+            {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+          </button>
         </div>
+      </div>
 
-        {/* Submit */}
-        <button
-          id="login-submit-btn"
-          type="submit"
-          disabled={loading}
-          className="w-full btn-primary py-3 text-base font-semibold relative overflow-hidden group"
-        >
-          {loading ? (
-            <span className="flex items-center justify-center gap-2">
-              <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              Signing in...
-            </span>
-          ) : (
-            <span className="flex items-center justify-center gap-2">
-              Sign In
-              <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </span>
-          )}
-        </button>
-      </form>
+      {/* Submit */}
+      <button
+        id="login-submit-btn"
+        type="submit"
+        disabled={loading}
+        className="btn-primary w-full py-3.5 text-base"
+      >
+        {loading ? (
+          <>
+            <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            Signing in...
+          </>
+        ) : (
+          <>
+            Sign In
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </>
+        )}
+      </button>
 
       {/* Divider */}
-      <div className="mt-6 flex items-center gap-3">
-        <div className="flex-1 h-px bg-gray-200" />
-        <span className="text-xs text-gray-400 font-medium uppercase">Or</span>
-        <div className="flex-1 h-px bg-gray-200" />
+      <div className="divider">
+        <span className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">or</span>
       </div>
 
       {/* Signup Link */}
-      <p className="mt-6 text-center text-sm text-gray-600">
+      <p className="text-center text-sm text-[#64748B]">
         Don&apos;t have an account?{" "}
-        <Link href="/signup" className="font-semibold text-[#1A6B3C] hover:text-[#155230] transition-colors underline-offset-2 hover:underline">
+        <Link
+          href="/signup"
+          className="font-semibold text-[#0F5C34] hover:text-[#0A3E23] transition-colors hover:underline underline-offset-2"
+        >
           Create Account
         </Link>
       </p>
-    </div>
+    </form>
   );
 }
 
-// ── Page wrapper — Suspense required for useSearchParams ─────────────────────
+// ── Page ─────────────────────────────────────────────────────────────────────
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 flex items-center justify-center px-4 py-12">
-      {/* Background decorative circles */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-emerald-100 opacity-40 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-teal-100 opacity-40 blur-3xl" />
-      </div>
+    <div className="min-h-screen flex">
 
-      <div className="relative w-full max-w-md">
-        {/* Logo / Brand */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 group">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1A6B3C] to-[#22875C] flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
-              <span className="text-white text-xl font-bold">D</span>
-            </div>
-            <span className="text-2xl font-bold text-gray-900">
-              Doctor<span className="text-[#1A6B3C]">Waqt</span>
-            </span>
-          </Link>
-          <h1 className="mt-6 text-3xl font-bold text-gray-900 animate-fade-in-up">Welcome Back!</h1>
-          <p className="mt-2 text-gray-500 text-sm animate-fade-in-up-delay-1">Sign in to your account to continue</p>
+      {/* ── Left: Brand Panel ── */}
+      <div
+        className="hidden lg:flex lg:w-[45%] xl:w-[42%] relative flex-col justify-between p-12 overflow-hidden"
+        style={{ background: "linear-gradient(145deg, #062619 0%, #0F5C34 55%, #0D9488 100%)" }}
+      >
+        {/* Pattern overlay */}
+        <div
+          className="absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+          }}
+        />
+
+        {/* Top: Logo */}
+        <Link href="/" className="relative z-10 flex items-center gap-3 group w-fit">
+          <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center
+                          group-hover:bg-white/25 transition-all">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-3-3v6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div>
+            <div className="font-bold text-white text-lg">DoctorWaqt</div>
+            <div className="font-urdu text-white/60 text-[10px]">سہی ڈاکٹر، سہی وقت</div>
+          </div>
+        </Link>
+
+        {/* Center: Main copy */}
+        <div className="relative z-10">
+          <h2 className="text-4xl font-bold text-white leading-tight mb-5">
+            Your Health,<br />
+            <span className="text-[#F59E0B]">Our Priority</span>
+          </h2>
+          <p className="text-white/70 text-base leading-relaxed mb-8">
+            Connect with Pakistan&apos;s top-rated, verified doctors and get
+            care when you need it.
+          </p>
+
+          {/* Trust badges */}
+          <div className="space-y-3">
+            {[
+              { icon: Shield,       text: "500+ PMDC Verified Doctors" },
+              { icon: CheckCircle2, text: "Real-time Schedule Access" },
+              { icon: Star,         text: "4.9/5 from 12,000+ Patients" },
+            ].map(({ icon: Icon, text }) => (
+              <div key={text} className="flex items-center gap-3 text-white/80 text-sm">
+                <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-3.5 h-3.5 text-[#F59E0B]" />
+                </div>
+                {text}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* LoginForm in Suspense (required by Next.js for useSearchParams) */}
-        <Suspense
-          fallback={
-            <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/60 p-8 flex items-center justify-center h-64">
-              <svg className="animate-spin w-8 h-8 text-[#1A6B3C]" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            </div>
-          }
-        >
-          <LoginForm />
-        </Suspense>
-
-        {/* Footer note */}
-        <p className="mt-6 text-center text-xs text-gray-400">
-          By signing in, you agree to our{" "}
-          <Link href="/" className="underline hover:text-gray-600">Terms of Service</Link>
-          {" "}and{" "}
-          <Link href="/" className="underline hover:text-gray-600">Privacy Policy</Link>.
+        {/* Bottom */}
+        <p className="relative z-10 text-white/40 text-xs">
+          © {new Date().getFullYear()} DoctorWaqt. Trusted healthcare in Pakistan.
         </p>
+      </div>
+
+      {/* ── Right: Form Panel ── */}
+      <div className="flex-1 flex items-center justify-center px-6 py-12 bg-[#F8FAFC] overflow-y-auto">
+        <div className="w-full max-w-md animate-fade-in-up">
+
+          {/* Mobile logo */}
+          <div className="lg:hidden text-center mb-8">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow"
+                   style={{ background: "linear-gradient(135deg, #0F5C34, #1A7A48)" }}>
+                <span className="text-white text-lg font-bold">D</span>
+              </div>
+              <span className="text-xl font-bold text-[#0F172A]">
+                Doctor<span className="text-[#0F5C34]">Waqt</span>
+              </span>
+            </Link>
+          </div>
+
+          {/* Heading */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-[#0F172A] mb-1.5">Welcome back!</h1>
+            <p className="text-[#64748B] text-sm">Sign in to access your account</p>
+          </div>
+
+          {/* Card */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8"
+               style={{ boxShadow: "0 4px 24px rgba(15,92,52,0.07)" }}>
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center h-64">
+                  <svg className="animate-spin w-7 h-7 text-[#0F5C34]" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                </div>
+              }
+            >
+              <LoginForm />
+            </Suspense>
+          </div>
+
+          <p className="mt-6 text-center text-xs text-[#94A3B8]">
+            By signing in, you agree to our{" "}
+            <Link href="/" className="underline hover:text-[#64748B]">Terms</Link>{" "}
+            and{" "}
+            <Link href="/" className="underline hover:text-[#64748B]">Privacy Policy</Link>.
+          </p>
+        </div>
       </div>
     </div>
   );

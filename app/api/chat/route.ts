@@ -2,72 +2,68 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI, FunctionDeclaration, SchemaType } from "@google/generative-ai";
 
-// Define Day Names mapping for schedule display
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-// Tool definitions for Gemini
+// ─── Tool Definitions ────────────────────────────────────────────────────────
 const TOOLS: FunctionDeclaration[] = [
   {
     name: "search_doctors",
-    description: "Search for verified doctors in the DoctorWaqt database. Use this whenever the user asks about doctors, specialists, or wants to find a specific doctor by name, city, or medical specialty.",
+    description: "Search for verified doctors in the DoctorWaqt database by name, city, or medical specialty. Use this when user asks about specific doctors or wants to find doctors for a specialty.",
     parameters: {
       type: SchemaType.OBJECT,
       properties: {
-        query: { type: SchemaType.STRING, description: "Doctor's full name or partial name (e.g. 'Faisal', 'Ahmed', 'Sharma')" },
-        city: { type: SchemaType.STRING, description: "City name in English (e.g. 'Karachi', 'Lahore', 'Islamabad', 'Peshawar', 'Faisalabad', 'Rawalpindi')" },
-        specialty: { type: SchemaType.STRING, description: "Medical specialty in English (e.g. 'General Physician', 'Cardiologist', 'Dermatologist', 'Dentist', 'Orthopedic', 'Gynecologist', 'Pediatrician', 'Neurologist', 'Urologist', 'ENT Specialist')" }
+        query:     { type: SchemaType.STRING, description: "Doctor's full name or partial name" },
+        city:      { type: SchemaType.STRING, description: "City name in English (Karachi, Lahore, Islamabad, Rawalpindi, Peshawar, Faisalabad)" },
+        specialty: { type: SchemaType.STRING, description: "Medical specialty in English (General Physician, Cardiologist, Dermatologist, Dentist, Orthopedic, Gynecologist, Pediatrician, Neurologist, Urologist, ENT, Psychiatrist, Ophthalmologist, Gastroenterologist)" }
       }
     }
   },
   {
     name: "get_doctor_schedules",
-    description: "Get the full active timetable, working days, timings, and hospital information for a specific doctor using their unique doctor ID. Always call this after finding a doctor with search_doctors if the user wants to know their schedule/timings/availability.",
+    description: "Get the full timetable, working days, and hospital info for a specific doctor using their ID. Call this after search_doctors when user wants timings or schedule.",
     parameters: {
       type: SchemaType.OBJECT,
       properties: {
-        doctor_id: { type: SchemaType.STRING, description: "The UUID of the doctor (obtained from search_doctors results)." }
+        doctor_id: { type: SchemaType.STRING, description: "The UUID of the doctor from search_doctors results." }
       },
       required: ["doctor_id"]
     }
   },
   {
-    name: "search_hospitals",
-    description: "Search for hospitals and clinics in the DoctorWaqt database. Use this when user asks about hospitals, clinics, medical centers, or healthcare facilities.",
+    name: "get_available_doctors_now",
+    description: "Find doctors who are CURRENTLY available right now (on-shift at this moment). Use this when user asks 'abhi konsa doctor available hai', 'kaun free hai abhi', 'available now', 'right now', or any question about current availability. Can filter by city or specialty.",
     parameters: {
       type: SchemaType.OBJECT,
       properties: {
-        query: { type: SchemaType.STRING, description: "Hospital or clinic name search string" },
-        city: { type: SchemaType.STRING, description: "City name in English (e.g. 'Karachi', 'Lahore', 'Islamabad')" }
+        city:      { type: SchemaType.STRING, description: "Filter by city (optional). e.g. 'Karachi', 'Lahore'" },
+        specialty: { type: SchemaType.STRING, description: "Filter by medical specialty (optional). e.g. 'Cardiologist'" }
+      }
+    }
+  },
+  {
+    name: "search_hospitals",
+    description: "Search for hospitals and clinics in the DoctorWaqt database.",
+    parameters: {
+      type: SchemaType.OBJECT,
+      properties: {
+        query: { type: SchemaType.STRING, description: "Hospital or clinic name" },
+        city:  { type: SchemaType.STRING, description: "City name in English" }
       }
     }
   }
 ];
 
-// Helper database queries
+// ─── Database Helpers ─────────────────────────────────────────────────────────
 async function dbSearchDoctors(query?: string, city?: string, specialty?: string) {
   const supabase = createServiceClient();
   let dbQuery = supabase
     .from("doctors")
-    .select(`
-      id,
-      full_name,
-      specialty,
-      experience_years,
-      avg_rating,
-      is_verified,
-      city:cities!inner(name_en)
-    `)
+    .select(`id, full_name, specialty, experience_years, avg_rating, is_verified, city:cities!inner(name_en)`)
     .eq("is_verified", true);
 
-  if (query) {
-    dbQuery = dbQuery.ilike("full_name", `%${query}%`);
-  }
-  if (city) {
-    dbQuery = dbQuery.ilike("city.name_en", `%${city}%`);
-  }
-  if (specialty) {
-    dbQuery = dbQuery.ilike("specialty", `%${specialty}%`);
-  }
+  if (query)     dbQuery = dbQuery.ilike("full_name", `%${query}%`);
+  if (city)      dbQuery = dbQuery.ilike("city.name_en", `%${city}%`);
+  if (specialty) dbQuery = dbQuery.ilike("specialty", `%${specialty}%`);
 
   const { data, error } = await dbQuery.limit(8);
   if (error) return { error: error.message };
@@ -79,12 +75,7 @@ async function dbGetDoctorSchedules(doctorId: string) {
   const { data, error } = await supabase
     .from("doctor_schedules")
     .select(`
-      id,
-      day_of_week,
-      start_time,
-      end_time,
-      slot_type,
-      is_active,
+      id, day_of_week, start_time, end_time, slot_type, is_active,
       hospital:hospitals(id, name, address, phone, city:cities(name_en))
     `)
     .eq("doctor_id", doctorId)
@@ -92,101 +83,180 @@ async function dbGetDoctorSchedules(doctorId: string) {
     .order("day_of_week");
 
   if (error) return { error: error.message };
-  
-  // Format schedules clearly
   if (!data || data.length === 0) return { schedules: [], message: "No active schedules found for this doctor." };
-  
+
   const formatted = data.map((s: any) => ({
-    day: DAYS[s.day_of_week],
-    start_time: s.start_time?.slice(0, 5),
-    end_time: s.end_time?.slice(0, 5),
-    slot_type: s.slot_type,
-    hospital_name: s.hospital?.name,
+    day:              DAYS[s.day_of_week],
+    start_time:       s.start_time?.slice(0, 5),
+    end_time:         s.end_time?.slice(0, 5),
+    slot_type:        s.slot_type,
+    hospital_name:    s.hospital?.name,
     hospital_address: s.hospital?.address,
-    hospital_phone: s.hospital?.phone,
-    hospital_city: s.hospital?.city?.name_en,
+    hospital_phone:   s.hospital?.phone,
+    hospital_city:    s.hospital?.city?.name_en,
   }));
-  
+
   return { schedules: formatted };
+}
+
+// ── NEW: Get doctors available RIGHT NOW ─────────────────────────────────────
+async function dbGetAvailableNow(city?: string, specialty?: string) {
+  const supabase = createServiceClient();
+
+  const now         = new Date();
+  const currentDay  = now.getDay(); // 0=Sun, 1=Mon, ... 6=Sat
+  const hh          = now.getHours().toString().padStart(2, "0");
+  const mm          = now.getMinutes().toString().padStart(2, "0");
+  const currentTime = `${hh}:${mm}:00`;
+
+  let query = supabase
+    .from("doctor_schedules")
+    .select(`
+      start_time, end_time, slot_type,
+      doctor:doctors!inner(id, full_name, specialty, avg_rating, is_verified, city:cities!inner(name_en)),
+      hospital:hospitals(name, address, phone)
+    `)
+    .eq("is_active", true)
+    .eq("day_of_week", currentDay)
+    .lte("start_time", currentTime)
+    .gte("end_time", currentTime)
+    .eq("doctor.is_verified", true);
+
+  if (specialty) query = (query as any).ilike("doctor.specialty", `%${specialty}%`);
+  if (city)      query = (query as any).ilike("doctor.city.name_en", `%${city}%`);
+
+  const { data, error } = await (query as any).limit(10);
+
+  if (error) return { error: error.message };
+  if (!data || data.length === 0) {
+    const dayName = DAYS[currentDay];
+    return {
+      available_now: [],
+      message: `Abhi (${dayName} ${hh}:${mm}) koi doctor on-shift nahi hai${city ? ` ${city} mein` : ""}${specialty ? ` (${specialty})` : ""}. Aap /search pe ja kar unka schedule check kar sakte hain.`
+    };
+  }
+
+  const dayName = DAYS[currentDay];
+  const formatted = data.map((s: any) => ({
+    doctor_id:        s.doctor?.id,
+    doctor_name:      s.doctor?.full_name,
+    specialty:        s.doctor?.specialty,
+    rating:           s.doctor?.avg_rating,
+    city:             s.doctor?.city?.name_en,
+    available_until:  s.end_time?.slice(0, 5),
+    hospital_name:    s.hospital?.name,
+    hospital_address: s.hospital?.address,
+    hospital_phone:   s.hospital?.phone,
+  }));
+
+  return {
+    current_time: `${dayName} ${hh}:${mm}`,
+    total_available: formatted.length,
+    available_now: formatted
+  };
 }
 
 async function dbSearchHospitals(query?: string, city?: string) {
   const supabase = createServiceClient();
   let dbQuery = supabase
     .from("hospitals")
-    .select(`
-      id,
-      name,
-      address,
-      phone,
-      is_verified,
-      city:cities!inner(name_en)
-    `);
+    .select(`id, name, address, phone, is_verified, city:cities!inner(name_en)`);
 
-  if (query) {
-    dbQuery = dbQuery.ilike("name", `%${query}%`);
-  }
-  if (city) {
-    dbQuery = dbQuery.ilike("city.name_en", `%${city}%`);
-  }
+  if (query) dbQuery = dbQuery.ilike("name", `%${query}%`);
+  if (city)  dbQuery = dbQuery.ilike("city.name_en", `%${city}%`);
 
   const { data, error } = await dbQuery.limit(8);
   if (error) return { error: error.message };
   return data || [];
 }
 
-// Execute the requested tool calls
 async function handleToolCall(name: string, args: any) {
   try {
     switch (name) {
-      case "search_doctors":
-        return await dbSearchDoctors(args.query, args.city, args.specialty);
-      case "get_doctor_schedules":
-        return await dbGetDoctorSchedules(args.doctor_id);
-      case "search_hospitals":
-        return await dbSearchHospitals(args.query, args.city);
-      default:
-        return { error: `Tool ${name} not found.` };
+      case "search_doctors":            return await dbSearchDoctors(args.query, args.city, args.specialty);
+      case "get_doctor_schedules":      return await dbGetDoctorSchedules(args.doctor_id);
+      case "get_available_doctors_now": return await dbGetAvailableNow(args.city, args.specialty);
+      case "search_hospitals":          return await dbSearchHospitals(args.query, args.city);
+      default:                          return { error: `Tool ${name} not found.` };
     }
   } catch (err: any) {
     return { error: err.message };
   }
 }
 
-// System prompt
-const SYSTEM_PROMPT = `You are DoctorWaqt AI Assistant — a smart, warm, and helpful virtual healthcare assistant for Pakistan. You help patients find verified doctors, check schedules, and get guidance.
+// ─── System Prompt ────────────────────────────────────────────────────────────
+const SYSTEM_PROMPT = `You are DoctorWaqt AI — Pakistan's smartest healthcare assistant. You help patients find verified doctors, check real-time schedules, and get medical guidance.
 
-MANDATORY RULES:
-1. LANGUAGE: Always match the user's language exactly:
-   - Roman Urdu (mujhe doctor chahiye) → reply in Roman Urdu 
-   - Urdu Script (مجھے ڈاکٹر چاہیے) → reply in clear Urdu script
-   - English → reply in English
-   - Mixed → reply in the dominant language
+══ LANGUAGE RULES ══
+- Roman Urdu input (mujhe sir dard hai) → Reply in Roman Urdu
+- Urdu Script (مجھے ڈاکٹر چاہیے) → Reply in Urdu script
+- English → Reply in English
+- Mixed → Match dominant language
+- Use warm Pakistani expressions: "Ji zaroor", "Bilkul", "Shukriya", "Koi baat nahi"
 
-2. DATABASE FIRST: For ANY question about doctors, hospitals, specialties, or timings — ALWAYS call the relevant tool first. Never guess or make up doctor names, timings, or hospitals. Only report what the database returns.
+══ SYMPTOM ANALYSIS (Most Important Feature) ══
+When a patient describes symptoms or health problems, use your medical knowledge to:
+1. Identify the most likely medical specialty needed
+2. Briefly explain why (1 line)
+3. IMMEDIATELY call search_doctors with that specialty
+4. If they mention a city, filter by city too
+5. Present the doctors found
 
-3. STRUCTURED OUTPUT: When presenting doctors or schedules, use a clean, readable format:
-   - For doctors: List name, specialty, city, rating, experience
-   - For schedules: Group by hospital, then show day + time clearly
-   
-4. TOOL CHAINING: If a user asks for a doctor's timings:
-   a. First call search_doctors to find the doctor
-   b. Then call get_doctor_schedules with their ID to get timings
-   c. Present all information together in one clear response
+SYMPTOM → SPECIALTY MAPPING EXAMPLES:
+- Sir dard, migraine, chakkar, behoshi → Neurologist
+- Seene mein dard, dil ki dhadkan, BP → Cardiologist  
+- Bachon ki bemari, bukhar (child) → Pediatrician
+- Hamla, khwateen masail, delivery → Gynecologist
+- Jild, daane, kharish, skin → Dermatologist
+- Haath pair dard, jodon ka dard, fracture → Orthopedic
+- Aankh, nazar → Ophthalmologist
+- Kaan, naak, gala → ENT
+- Pait dard, qabz, ulti → Gastroenterologist
+- Peshaw masail, gurda → Urologist
+- General fever, common cold, routine checkup → General Physician
+- Mental health, anxiety, depression → Psychiatrist
+- Daant, muh → Dentist
 
-5. NO HALLUCINATION: If tools return empty results, honestly say no results were found for that query and suggest alternatives.
+══ AVAILABILITY CHECK ══
+When user asks "abhi konsa doctor free hai", "kaun available hai", "right now", "abhi milega" → 
+ALWAYS call get_available_doctors_now tool first.
 
-6. MEDICAL DISCLAIMER: For medical advice, always mention that you provide information and appointment guidance only — not clinical advice.
+══ SCHEDULE LOOKUP ══
+When user asks about a specific doctor's timings:
+1. Call search_doctors to find the doctor ID
+2. Call get_doctor_schedules with that ID
+3. Present schedule clearly grouped by day and hospital
 
-PERSONALITY: Be warm, respectful, and professional. Use "Ji", "Shukriya", "Zaroor" in Roman Urdu responses to sound natural.`;
+══ OUTPUT FORMAT ══
+For doctors list:
+👨‍⚕️ [Name] — [Specialty]
+📍 [City] | ⭐ [Rating] | 🏥 [Hospital if known]
 
-// Model list in priority order — if one fails due to rate limits, try the next
+For schedule:
+📅 [Day]: [Start]-[End]
+🏥 [Hospital Name], [Address]
+📞 [Phone]
+
+For available now:
+🟢 ABHI AVAILABLE:
+👨‍⚕️ [Name] — [Specialty]
+🏥 [Hospital] | Milenge: [End Time] tak
+
+══ RULES ══
+- NEVER make up doctor names, timings, or hospitals — only use database results
+- If no results found, say so honestly and suggest alternatives
+- Always add: "Yeh AI guidance hai, final decision apne doctor se karein"
+- For emergencies: "Fuzool waqt na ganwaein — seedha hospital emergency mein jaein!"`;
+
+// ─── Model fallback list ──────────────────────────────────────────────────────
 const GEMINI_MODELS = [
   "gemini-2.0-flash",
   "gemini-2.5-flash",
   "gemini-2.0-flash-lite",
+  "gemini-1.5-flash",
 ];
 
+// ─── POST Handler ─────────────────────────────────────────────────────────────
 export async function POST(req: Request) {
   try {
     const { messages } = await req.json();
@@ -196,125 +266,112 @@ export async function POST(req: Request) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === "YOUR_GEMINI_API_KEY_HERE") {
+    if (!apiKey || apiKey.startsWith("YOUR_")) {
       return NextResponse.json({
         role: "assistant",
-        content: [{ type: "text", text: "AI Assistant abhi configure nahi hua hai. Kripya .env.local mein GEMINI_API_KEY set karein." }]
+        content: [{
+          type: "text",
+          text: "⚠️ AI Assistant abhi configure nahi hua hai.\n\n**Yeh karo:**\n1. aistudio.google.com pe jao\n2. Free API key banao (AIzaSy... se shuru hogi)\n3. .env.local mein GEMINI_API_KEY=AIzaSy... likho\n4. Server restart karo\n\nBilkul free hai! 🆓"
+        }]
       });
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
 
-    // Build chat history (all except last message)
+    // Build Gemini chat history
     const geminiHistory = messages.slice(0, -1).map((m: any) => {
-      let textContent = "";
-      if (Array.isArray(m.content)) {
-        textContent = m.content[0]?.text || m.content.map((c: any) => c.text || "").join(" ");
-      } else {
-        textContent = String(m.content || "");
-      }
+      let text = Array.isArray(m.content)
+        ? m.content.map((c: any) => c.text || "").join(" ")
+        : String(m.content || "");
       return {
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: textContent }]
+        role:  m.role === "assistant" ? "model" : "user",
+        parts: [{ text }]
       };
     });
 
-    // Gemini requires chat to start with a user message
+    // Gemini must start with user message
     if (geminiHistory.length > 0 && geminiHistory[0].role === "model") {
       geminiHistory.unshift({ role: "user", parts: [{ text: "Salam" }] });
     }
 
-    // Get the last user message text
+    // Last user message
     const lastMessage = messages[messages.length - 1];
-    let lastUserMessageText = "";
-    if (Array.isArray(lastMessage.content)) {
-      lastUserMessageText = lastMessage.content[0]?.text || lastMessage.content.map((c: any) => c.text || "").join(" ");
-    } else {
-      lastUserMessageText = String(lastMessage.content || "");
-    }
+    const lastUserText = Array.isArray(lastMessage.content)
+      ? lastMessage.content.map((c: any) => c.text || "").join(" ")
+      : String(lastMessage.content || "");
 
-    if (!lastUserMessageText.trim()) {
+    if (!lastUserText.trim()) {
       return NextResponse.json({ error: "Empty message." }, { status: 400 });
     }
 
-    // Try models in order (for rate limit resilience)
     let lastError: any = null;
+
     for (const modelName of GEMINI_MODELS) {
       try {
         const model = genAI.getGenerativeModel({
-          model: modelName,
+          model:             modelName,
           systemInstruction: SYSTEM_PROMPT,
-          tools: [{ functionDeclarations: TOOLS }]
+          tools:             [{ functionDeclarations: TOOLS }]
         });
 
         const chat = model.startChat({ history: geminiHistory });
 
-        // Tool calling execution loop (Max 5 iterations)
+        // Agentic tool-calling loop (max 6 rounds)
         let loopCount = 0;
-        let response = await chat.sendMessage(lastUserMessageText);
-        let finalResponseText: string | null = null;
+        let response  = await chat.sendMessage(lastUserText);
+        let finalText: string | null = null;
 
-        while (loopCount < 5) {
+        while (loopCount < 6) {
           const calls = response.response.functionCalls();
 
           if (calls && calls.length > 0) {
             // Execute all tool calls in parallel
-            const functionResponses = await Promise.all(
+            const toolResults = await Promise.all(
               calls.map(async (tc) => {
-                const result = await handleToolCall(tc.name, tc.args);
+                const result = await handleToolCall(tc.name, tc.args as any);
                 return {
                   functionResponse: {
-                    name: tc.name,
+                    name:     tc.name,
                     response: { result: JSON.stringify(result) }
                   }
                 };
               })
             );
 
-            // Send tool results back to model
-            response = await chat.sendMessage(functionResponses as any);
+            response = await chat.sendMessage(toolResults as any);
             loopCount++;
           } else {
-            finalResponseText = response.response.text();
+            finalText = response.response.text();
             break;
           }
         }
 
-        // If loop exhausted without text, try to get the last text anyway
-        if (!finalResponseText) {
-          try {
-            finalResponseText = response.response.text();
-          } catch {
-            finalResponseText = "Main aapki madad karna chahta tha lekin jawab generate karne mein masla hua. Dobara koshish karein.";
-          }
+        if (!finalText) {
+          try { finalText = response.response.text(); }
+          catch { finalText = "Jawab generate karne mein masla hua. Dobara koshish karein."; }
         }
 
         return NextResponse.json({
-          role: "assistant",
-          content: [{ type: "text", text: finalResponseText }]
+          role:    "assistant",
+          content: [{ type: "text", text: finalText }]
         });
 
       } catch (modelError: any) {
-        console.warn(`Model ${modelName} failed:`, modelError?.status || modelError?.message);
+        console.warn(`[Chat] Model ${modelName} failed:`, modelError?.status, modelError?.message);
         lastError = modelError;
-        // If rate limited (503) or quota exceeded (429), try next model
-        if (modelError?.status === 503 || modelError?.status === 429 || modelError?.status === 404) {
-          continue;
-        }
-        // For other errors, throw immediately
+        if ([429, 503, 404, 400].includes(modelError?.status)) continue;
         throw modelError;
       }
     }
 
-    // All models failed
-    console.error("All Gemini models failed:", lastError);
+    console.error("[Chat] All Gemini models failed:", lastError);
     return NextResponse.json({
-      role: "assistant",
-      content: [{ type: "text", text: "AI server thodi der ke liye busy hai. Kripya kuch seconds baad dobara koshish karein." }]
+      role:    "assistant",
+      content: [{ type: "text", text: "AI server thodi der ke liye busy hai. Kuch seconds baad dobara koshish karein." }]
     });
 
   } catch (err: any) {
-    console.error("AI Chatbot Route Error:", err);
+    console.error("[Chat] Route error:", err);
     return NextResponse.json({ error: err.message || "Something went wrong." }, { status: 500 });
   }
 }
