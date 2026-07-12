@@ -21,17 +21,31 @@ export default async function EditSchedulePage({ params }: { params: { id: strin
     }
   }
 
-  const [{ data: schedule }, { data: doctors }] = await Promise.all([
-    supabase.from("doctor_schedules").select("*").eq("id", params.id).single(),
+  // 1. Fetch the single schedule to know which doctor & clinic we are editing
+  const { data: baseSchedule } = await supabase.from("doctor_schedules").select("*").eq("id", params.id).single();
+  if (!baseSchedule) notFound();
+
+  // Protect against doctor trying to edit another doctor's schedule
+  if (session?.role === "doctor_admin" && baseSchedule.doctor_id !== loggedInDoctorId) {
+    notFound();
+  }
+
+  // 2. Fetch ALL schedules for that doctor and clinic
+  const [{ data: allSchedules }, { data: doctors }] = await Promise.all([
+    supabase
+      .from("doctor_schedules")
+      .select("*")
+      .eq("doctor_id", baseSchedule.doctor_id)
+      .eq("clinic_name", baseSchedule.clinic_name),
     doctorsQuery,
   ]);
 
-  if (!schedule) notFound();
-
-  // Protect against doctor trying to edit another doctor's schedule
-  if (session?.role === "doctor_admin" && schedule.doctor_id !== loggedInDoctorId) {
-    notFound();
-  }
+  const initialData = {
+    doctor_id: baseSchedule.doctor_id,
+    clinic_name: baseSchedule.clinic_name,
+    address: baseSchedule.address,
+    days: allSchedules || []
+  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -39,14 +53,14 @@ export default async function EditSchedulePage({ params }: { params: { id: strin
         <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
           <a href="/admin/schedules" className="hover:text-[#1A6B3C] transition-colors">Schedules</a>
           <span>/</span>
-          <span className="text-gray-900 font-medium">Edit Schedule</span>
+          <span className="text-gray-900 font-medium">Edit Weekly Schedule</span>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Edit Schedule</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Edit Weekly Schedule</h1>
       </div>
       <ScheduleForm 
         doctors={doctors ?? []} 
         mode="edit" 
-        initialData={schedule}
+        initialData={initialData}
         isSuperAdmin={session?.role === "super_admin"}
         loggedInDoctorId={loggedInDoctorId}
       />

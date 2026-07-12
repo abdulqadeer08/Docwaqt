@@ -3,15 +3,14 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, Menu, X, Globe, LogIn, LogOut, User, ChevronDown, Stethoscope, ArrowLeft } from "lucide-react";
+import { Search, Menu, X, Globe, LogIn, LogOut, User, Stethoscope, ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/search",    label: "Find Doctor", labelUr: "ڈاکٹر تلاش کریں" },
-  { href: "/hospitals", label: "Hospitals",   labelUr: "ہسپتال" },
-  { href: "/about",     label: "About",       labelUr: "ہمارے بارے میں" },
+  { href: "/about",     label: "About Us",    labelUr: "ہمارے بارے میں" },
 ];
 
 export function Navbar() {
@@ -28,7 +27,7 @@ export function Navbar() {
 
   /* ── Scroll glass effect ── */
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 12);
+    const handleScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -41,6 +40,7 @@ export function Navbar() {
     if (searchQuery.trim()) {
       router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery("");
+      setIsMobileOpen(false);
     }
   };
 
@@ -59,39 +59,39 @@ export function Navbar() {
     <>
       <header
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+          "fixed top-0 left-0 right-0 z-50 transition-all duration-500",
           isScrolled
-            ? "glass shadow-sm border-b border-white/40"
-            : "bg-white border-b border-[#E2E8F0]"
+            ? "bg-[#0A1A12]/90 backdrop-blur-xl shadow-lg border-b border-[#1A6B3C]/30 py-1"
+            : "bg-gradient-to-r from-[#0A1A12] to-[#0F5C34] shadow-md border-b border-transparent py-2"
         )}
       >
-        <div className="container-custom">
-          <div className="flex items-center justify-between h-[68px]">
+        <div className="w-full px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
 
             {/* ── Back Button & Logo ── */}
-            <div className="flex items-center gap-2 lg:gap-3 flex-shrink-0">
+            <div className="flex items-center gap-3 lg:gap-5 flex-shrink-0">
               {pathname !== "/" && (
                 <button
                   onClick={() => router.back()}
-                  className="p-1.5 md:p-2 rounded-xl text-[#64748B] hover:text-[#0F5C34] hover:bg-[#0F5C34]/10 transition-colors"
+                  className="hidden md:flex p-2.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-300 hover:scale-105"
                   aria-label="Go back"
                 >
-                  <ArrowLeft className="w-5 h-5 md:w-5 md:h-5" />
+                  <ArrowLeft className="w-5 h-5" />
                 </button>
               )}
-              <Link href="/" className="flex items-center gap-2.5 group">
+              <Link href="/" className="flex items-center gap-3 group">
                 <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm
-                             group-hover:shadow-md transition-all duration-300 group-hover:scale-105"
-                  style={{ background: "linear-gradient(135deg, #0F5C34 0%, #1A7A48 100%)" }}
+                  className="relative w-10 h-10 rounded-2xl flex items-center justify-center shadow-md
+                             group-hover:shadow-lg transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 overflow-hidden bg-white/10"
                 >
-                  <Stethoscope className="w-5 h-5 text-white" strokeWidth={2} />
+                  <div className="absolute inset-0 bg-[url('/noise.png')] opacity-20 mix-blend-overlay" />
+                  <Stethoscope className="w-5 h-5 text-emerald-400 relative z-10" strokeWidth={2.5} />
                 </div>
                 <div className="flex flex-col leading-none">
-                  <span className="font-bold text-[#0F172A] text-[17px] tracking-tight">
-                    Doctor<span className="text-[#0F5C34]">Waqt</span>
+                  <span className="font-extrabold text-white text-xl tracking-tight group-hover:text-emerald-400 transition-colors">
+                    Doctor<span className="text-emerald-400">Waqt</span>
                   </span>
-                  <span className="text-[9px] text-[#0F5C34] font-semibold tracking-widest uppercase hidden sm:block">
+                  <span className="text-[10px] text-emerald-300/80 font-bold tracking-widest uppercase hidden sm:block mt-0.5">
                     سہی ڈاکٹر، سہی وقت
                   </span>
                 </div>
@@ -101,22 +101,19 @@ export function Navbar() {
             {/* ── Desktop Search ── */}
             <form
               onSubmit={handleSearch}
-              className="hidden md:flex flex-1 max-w-sm mx-6"
+              className="hidden lg:flex flex-1 max-w-md mx-8"
             >
               <div
                 className={cn(
-                  "relative w-full rounded-full border transition-all duration-200",
+                  "relative w-full rounded-full transition-all duration-300 border overflow-hidden flex items-center",
                   searchFocused
-                    ? "border-[#0F5C34] ring-2 ring-[#0F5C34]/15 bg-white shadow-sm"
-                    : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#CBD5E1]"
+                    ? "border-emerald-400/50 ring-4 ring-emerald-400/10 bg-[#0F5C34]/40 shadow-inner"
+                    : "border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20"
                 )}
               >
-                <Search
-                  className={cn(
-                    "absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors",
-                    searchFocused ? "text-[#0F5C34]" : "text-[#94A3B8]"
-                  )}
-                />
+                <div className="pl-4 pr-2 text-gray-400">
+                  <Search className={cn("w-4 h-4 transition-colors duration-300", searchFocused ? "text-emerald-400" : "text-white/60")} />
+                </div>
                 <input
                   ref={searchRef}
                   type="search"
@@ -127,59 +124,58 @@ export function Navbar() {
                   placeholder={
                     language === "ur"
                       ? "ڈاکٹر یا ہسپتال..."
-                      : "Doctor, specialty, hospital..."
+                      : "Search doctors, hospitals, specialties..."
                   }
                   className={cn(
-                    "w-full pl-10 pr-4 py-2.5 text-sm rounded-full bg-transparent",
-                    "focus:outline-none text-[#0F172A] placeholder:text-[#94A3B8]",
+                    "w-full pr-4 py-2.5 text-sm bg-transparent",
+                    "focus:outline-none text-white placeholder:text-white/50 font-medium",
                     language === "ur" && "font-urdu text-right"
                   )}
                 />
+                <button type="submit" className="hidden" />
               </div>
             </form>
 
             {/* ── Desktop Nav Links ── */}
-            <nav className="hidden md:flex items-center gap-0.5">
+            <nav className="hidden md:flex items-center gap-1">
               {NAV_LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "relative px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200",
+                    "relative px-4 py-2 text-sm font-bold rounded-xl transition-all duration-300",
                     isActive(link.href)
-                      ? "text-[#0F5C34] bg-[#0F5C34]/7"
-                      : "text-[#334155] hover:text-[#0F5C34] hover:bg-[#0F5C34]/5",
-                    language === "ur" && "font-urdu"
+                      ? "text-emerald-400 bg-emerald-400/10"
+                      : "text-gray-300 hover:text-white hover:bg-white/10",
+                    language === "ur" && "font-urdu text-base"
                   )}
                 >
                   {language === "ur" ? link.labelUr : link.label}
-                  {isActive(link.href) && (
-                    <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-[#0F5C34] rounded-full" />
-                  )}
                 </Link>
               ))}
+
+              <div className="w-px h-6 bg-white/20 mx-2" />
 
               {/* Language Toggle */}
               <button
                 onClick={toggleLanguage}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg
-                           text-[#334155] hover:text-[#0F5C34] hover:bg-[#0F5C34]/5
-                           transition-all duration-150 ml-1"
+                className="flex items-center justify-center w-10 h-10 rounded-xl
+                           text-gray-300 hover:text-white hover:bg-white/10
+                           transition-all duration-300"
                 title="Toggle language"
               >
-                <Globe className="w-4 h-4" />
-                <span className="text-xs">{language === "en" ? "اردو" : "EN"}</span>
+                <Globe className="w-5 h-5" />
               </button>
 
               {/* Auth */}
-              <div className="ml-2 pl-2 border-l border-[#E2E8F0]">
+              <div className="flex items-center gap-2 pl-2">
                 {session ? (
-                  <div className="flex items-center gap-1.5">
+                  <>
                     {session.role && (
                       <Link
                         href="/admin/dashboard"
-                        className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg
-                                   text-[#0F5C34] bg-[#0F5C34]/8 hover:bg-[#0F5C34]/14 transition-all"
+                        className="flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-xl
+                                   text-emerald-400 bg-emerald-400/10 hover:bg-emerald-400/20 hover:scale-105 transition-all duration-300"
                       >
                         <User className="w-4 h-4" />
                         <span>Dashboard</span>
@@ -187,17 +183,17 @@ export function Navbar() {
                     )}
                     <button
                       onClick={handleLogout}
-                      className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg
-                                 text-[#64748B] hover:text-red-600 hover:bg-red-50 transition-all duration-150"
+                      className="flex items-center justify-center w-10 h-10 rounded-xl
+                                 text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all duration-300"
+                      title="Logout"
                     >
-                      <LogOut className="w-4 h-4" />
-                      <span>{language === "ur" ? "لاگ آؤٹ" : "Logout"}</span>
+                      <LogOut className="w-5 h-5" />
                     </button>
-                  </div>
+                  </>
                 ) : (
                   <Link
                     href="/login"
-                    className="btn-primary text-sm py-2 px-4"
+                    className="flex items-center gap-2 text-sm font-bold py-2.5 px-6 ml-2 rounded-full text-[#0A1A12] bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.3)] hover:shadow-[0_0_20px_rgba(52,211,153,0.5)] hover:-translate-y-0.5 transition-all duration-300"
                   >
                     <LogIn className="w-4 h-4" />
                     <span>{language === "ur" ? "لاگ ان" : "Sign In"}</span>
@@ -207,95 +203,103 @@ export function Navbar() {
             </nav>
 
             {/* ── Mobile Menu Button ── */}
-            <button
-              onClick={() => setIsMobileOpen(!isMobileOpen)}
-              className="md:hidden p-2 rounded-xl text-[#334155] hover:text-[#0F5C34]
-                         hover:bg-[#0F5C34]/7 transition-colors"
-              aria-label="Toggle menu"
-            >
-              {isMobileOpen ? (
-                <X className="w-5 h-5" />
-              ) : (
-                <Menu className="w-5 h-5" />
-              )}
-            </button>
+            <div className="flex items-center gap-2 md:hidden">
+              <button
+                onClick={toggleLanguage}
+                className="p-2 rounded-full text-gray-300 hover:bg-white/10 transition-colors"
+              >
+                <Globe className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setIsMobileOpen(!isMobileOpen)}
+                className="p-2 rounded-full text-white bg-white/10 hover:bg-white/20 transition-colors"
+                aria-label="Toggle menu"
+              >
+                {isMobileOpen ? (
+                  <X className="w-6 h-6" />
+                ) : (
+                  <Menu className="w-6 h-6" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* ── Mobile Menu ── */}
-        {isMobileOpen && (
-          <div className="md:hidden border-t border-[#E2E8F0] bg-white animate-slide-down">
+        {/* ── Mobile Menu Dropdown ── */}
+        <div 
+          className={cn(
+            "md:hidden absolute top-full left-0 right-0 bg-[#0A1A12] border-b border-[#1A6B3C]/30 shadow-2xl transition-all duration-300 ease-in-out overflow-hidden origin-top",
+            isMobileOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+          )}
+        >
+          <div className="p-5 space-y-6">
             {/* Mobile Search */}
-            <div className="px-4 pt-4 pb-3">
-              <form onSubmit={handleSearch}>
-                <div className="relative">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search doctors, specialties..."
-                    className="w-full pl-10 pr-4 py-3 text-sm rounded-xl border border-[#E2E8F0]
-                               bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0F5C34]/20
-                               focus:border-[#0F5C34] transition-all"
-                  />
+            <form onSubmit={handleSearch}>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <Search className="h-5 w-5 text-white/50" />
                 </div>
-              </form>
-            </div>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search doctors, specialties..."
+                  className="block w-full pl-11 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl text-sm text-white placeholder-white/50 focus:border-emerald-400 focus:bg-white/10 focus:ring-4 focus:ring-emerald-400/20 transition-all font-medium"
+                />
+              </div>
+            </form>
 
             {/* Mobile Nav Links */}
-            <nav className="px-4 pb-3 space-y-1">
-              {NAV_LINKS.map((link, i) => (
+            <nav className="flex flex-col space-y-2">
+              {NAV_LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "flex items-center px-4 py-3 text-sm font-medium rounded-xl transition-colors",
-                    "animate-fade-in-up",
+                    "flex items-center px-4 py-3.5 text-base font-bold rounded-2xl transition-colors",
                     isActive(link.href)
-                      ? "text-[#0F5C34] bg-[#0F5C34]/8"
-                      : "text-[#334155] hover:text-[#0F5C34] hover:bg-[#0F5C34]/5"
+                      ? "text-emerald-400 bg-emerald-400/10"
+                      : "text-gray-300 hover:text-white hover:bg-white/10"
                   )}
-                  style={{ animationDelay: `${i * 60}ms` }}
                 >
                   {language === "ur" ? link.labelUr : link.label}
                 </Link>
               ))}
             </nav>
 
-            {/* Mobile Footer row */}
-            <div className="px-4 pb-4 pt-3 border-t border-[#F1F5F9] flex items-center gap-2 flex-wrap">
-              <button
-                onClick={toggleLanguage}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-full
-                           border border-[#E2E8F0] text-[#334155] hover:text-[#0F5C34]
-                           hover:border-[#0F5C34]/30 transition-colors"
-              >
-                <Globe className="w-4 h-4" />
-                <span>{language === "en" ? "اردو" : "EN"}</span>
-              </button>
-
+            {/* Mobile Auth row */}
+            <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
               {session ? (
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-full
-                             border border-red-100 text-red-600 hover:bg-red-50 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Logout</span>
-                </button>
+                <>
+                  {session.role && (
+                    <Link
+                      href="/admin/dashboard"
+                      className="flex justify-center items-center gap-2 px-4 py-3.5 w-full text-base font-bold rounded-2xl text-emerald-400 bg-emerald-400/10 hover:bg-emerald-400/20 transition-colors"
+                    >
+                      <User className="w-5 h-5" />
+                      <span>Dashboard</span>
+                    </Link>
+                  )}
+                  <button
+                    onClick={handleLogout}
+                    className="flex justify-center items-center gap-2 px-4 py-3 w-full text-sm font-bold rounded-2xl text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors"
+                  >
+                    <LogOut className="w-5 h-5" />
+                    <span>Logout</span>
+                  </button>
+                </>
               ) : (
                 <Link
                   href="/login"
-                  className="btn-primary text-sm py-2 px-5 ml-auto"
+                  className="flex justify-center items-center gap-2 py-3.5 px-4 w-full rounded-2xl text-base font-bold text-[#0A1A12] bg-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.2)] transition-all"
                 >
-                  <LogIn className="w-4 h-4" />
-                  <span>Sign In</span>
+                  <LogIn className="w-5 h-5" />
+                  <span>{language === "ur" ? "لاگ ان" : "Sign In"}</span>
                 </Link>
               )}
             </div>
           </div>
-        )}
+        </div>
       </header>
     </>
   );

@@ -75,7 +75,6 @@ export async function middleware(request: NextRequest) {
       const superAdminOnlyRoutes = [
         "/admin/doctors",
         "/admin/users",
-        "/admin/hospitals",
       ];
       
       const isTryingToAccessSuperAdminRoute = superAdminOnlyRoutes.some(route => 

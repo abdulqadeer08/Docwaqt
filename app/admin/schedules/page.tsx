@@ -1,9 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { DAY_NAMES } from "@/types";
-import { formatTimeRange } from "@/lib/utils";
+import { DAY_NAMES, DayOfWeek } from "@/types";
 import { DeleteButton } from "@/components/admin/DeleteButton";
-import { deleteSchedule } from "@/app/admin/actions";
+import { deleteWeeklySchedule } from "@/app/admin/actions";
 import { SuccessBanner } from "@/components/admin/SuccessBanner";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth";
@@ -18,7 +17,7 @@ export default async function AdminSchedulesPage() {
   let query = supabase
     .from("doctor_schedules")
     .select(`
-      id, day_of_week, start_time, end_time, slot_type, is_active, clinic_name, address,
+      id, doctor_id, day_of_week, start_time, end_time, slot_type, is_active, clinic_name, address,
       doctor:doctors(full_name, specialty)
     `)
     .order("day_of_week")
@@ -37,6 +36,24 @@ export default async function AdminSchedulesPage() {
   }
 
   const { data: schedules, error } = await query;
+
+  const groupedSchedules = Object.values((schedules || []).reduce((acc, curr) => {
+    const key = `${curr.doctor_id}_${curr.clinic_name}`;
+    if (!acc[key]) {
+      acc[key] = {
+        id: curr.id, // Using first ID for routing
+        doctor_id: curr.doctor_id,
+        doctor: curr.doctor,
+        clinic_name: curr.clinic_name,
+        address: curr.address,
+        is_active: false,
+        days: []
+      };
+    }
+    acc[key].days.push(curr.day_of_week);
+    if (curr.is_active) acc[key].is_active = true;
+    return acc;
+  }, {} as Record<string, any>));
 
   const DAY_COLORS: Record<number, string> = {
     0: "bg-orange-100 text-orange-700",
@@ -57,9 +74,9 @@ export default async function AdminSchedulesPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Doctor Schedules</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Weekly Schedules</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            {schedules?.length ?? 0} total schedules
+            {groupedSchedules.length} clinic schedules
           </p>
         </div>
         <Link href="/admin/schedules/new" className="btn-primary flex items-center gap-2 text-sm">
@@ -71,7 +88,7 @@ export default async function AdminSchedulesPage() {
       </div>
 
       <div className="card overflow-hidden">
-        {!schedules || schedules.length === 0 ? (
+        {groupedSchedules.length === 0 ? (
           <div className="p-16 text-center">
             <div className="w-16 h-16 rounded-full bg-violet-50 flex items-center justify-center mx-auto mb-4">
               <svg className="w-8 h-8 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -79,7 +96,7 @@ export default async function AdminSchedulesPage() {
               </svg>
             </div>
             <h3 className="text-gray-700 font-semibold mb-1">No schedules available</h3>
-            <p className="text-gray-400 text-sm mb-4">Add a hospital and doctor first, then create a schedule</p>
+            <p className="text-gray-400 text-sm mb-4">Add a doctor first, then create a schedule</p>
             <Link href="/admin/schedules/new" className="btn-primary text-sm">
               Add Schedule
             </Link>
@@ -91,40 +108,30 @@ export default async function AdminSchedulesPage() {
                 <tr>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Doctor</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Clinic</th>
-                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Day</th>
-                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Time</th>
-                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Type</th>
+                  <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Working Days</th>
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600">Status</th>
                   <th className="text-right px-5 py-3.5 font-semibold text-gray-600">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {schedules.map((s) => (
-                  <tr key={s.id} className="table-row-hover">
+                {groupedSchedules.map((g) => (
+                  <tr key={`${g.doctor_id}_${g.clinic_name}`} className="table-row-hover">
                     <td className="px-5 py-4">
-                      <p className="font-medium text-gray-900">{(s.doctor as any)?.full_name}</p>
-                      <p className="text-xs text-gray-400">{(s.doctor as any)?.specialty}</p>
+                      <p className="font-medium text-gray-900">{g.doctor?.full_name}</p>
+                      <p className="text-xs text-gray-400">{g.doctor?.specialty}</p>
                     </td>
-                    <td className="px-5 py-4 text-gray-600">{s.clinic_name}</td>
+                    <td className="px-5 py-4 text-gray-600">{g.clinic_name}</td>
                     <td className="px-5 py-4">
-                      <span className={`badge text-xs font-medium px-2.5 py-1 rounded-full ${DAY_COLORS[s.day_of_week]}`}>
-                        {DAY_NAMES[s.day_of_week as keyof typeof DAY_NAMES]?.en}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-gray-700 font-medium">
-                      {formatTimeRange(s.start_time, s.end_time)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={`badge text-xs px-2.5 py-1 rounded-full ${
-                        s.slot_type === "regular" ? "bg-gray-100 text-gray-600" :
-                        s.slot_type === "special" ? "bg-blue-100 text-blue-700" :
-                        "bg-red-100 text-red-700"
-                      }`}>
-                        {s.slot_type}
-                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {Array.from(new Set(g.days)).sort().map((day: any) => (
+                          <span key={day} className={`badge text-xs font-medium px-2 py-0.5 rounded-md ${DAY_COLORS[day as number]}`}>
+                            {DAY_NAMES[day as DayOfWeek]?.short}
+                          </span>
+                        ))}
+                      </div>
                     </td>
                     <td className="px-5 py-4">
-                      {s.is_active ? (
+                      {g.is_active ? (
                         <span className="badge-success">Active</span>
                       ) : (
                         <span className="badge-error">Inactive</span>
@@ -133,7 +140,7 @@ export default async function AdminSchedulesPage() {
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-2">
                         <Link
-                          href={`/admin/schedules/${s.id}/edit`}
+                          href={`/admin/schedules/${g.id}/edit`}
                           className="p-1.5 rounded-lg text-gray-400 hover:text-[#1A6B3C] hover:bg-emerald-50 transition-colors"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -141,8 +148,15 @@ export default async function AdminSchedulesPage() {
                           </svg>
                         </Link>
                         <DeleteButton
-                          action={deleteSchedule.bind(null, s.id)}
-                          confirmMessage="Are you sure you want to delete this schedule?"
+                          action={async () => {
+                            "use server";
+                            const formData = new FormData();
+                            formData.append("doctor_id", g.doctor_id);
+                            formData.append("clinic_name", g.clinic_name);
+                            const res = await deleteWeeklySchedule(formData);
+                            if (res?.error) return { error: res.error };
+                          }}
+                          confirmMessage="Are you sure you want to delete the schedule for this entire week?"
                         />
                       </div>
                     </td>

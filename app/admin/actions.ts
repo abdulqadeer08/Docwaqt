@@ -4,56 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-// ── Hospitals ─────────────────────────────────────────────────────────────────
 
-export async function createHospital(formData: FormData) {
-  const supabase = createServiceClient();
-
-  const payload = {
-    name: formData.get("name") as string,
-    city_id: formData.get("city_id") as string,
-    address: (formData.get("address") as string) || null,
-    phone: (formData.get("phone") as string) || null,
-    latitude: formData.get("latitude") ? parseFloat(formData.get("latitude") as string) : null,
-    longitude: formData.get("longitude") ? parseFloat(formData.get("longitude") as string) : null,
-    is_verified: formData.get("is_verified") === "true",
-  };
-
-  const { error } = await supabase.from("hospitals").insert(payload);
-  if (error) return { error: error.message };
-
-  revalidatePath("/admin/hospitals");
-  redirect("/admin/hospitals?success=added");
-}
-
-export async function updateHospital(id: string, formData: FormData) {
-  const supabase = createServiceClient();
-
-  const payload = {
-    name: formData.get("name") as string,
-    city_id: formData.get("city_id") as string,
-    address: (formData.get("address") as string) || null,
-    phone: (formData.get("phone") as string) || null,
-    latitude: formData.get("latitude") ? parseFloat(formData.get("latitude") as string) : null,
-    longitude: formData.get("longitude") ? parseFloat(formData.get("longitude") as string) : null,
-    is_verified: formData.get("is_verified") === "true",
-  };
-
-  const { error } = await supabase.from("hospitals").update(payload).eq("id", id);
-  if (error) return { error: error.message };
-
-  revalidatePath("/admin/hospitals");
-  redirect("/admin/hospitals?success=updated");
-}
-
-export async function deleteHospital(id: string) {
-  const supabase = createServiceClient();
-  const { error } = await supabase.from("hospitals").delete().eq("id", id);
-  if (error) return { error: error.message };
-
-  revalidatePath("/admin/hospitals");
-  redirect("/admin/hospitals?success=deleted");
-}
 
 // ── Doctors ───────────────────────────────────────────────────────────────────
 
@@ -138,23 +89,58 @@ export async function deleteDoctor(id: string) {
 
 export type ActionResponse = { success?: boolean; error?: string };
 
-export async function createSchedule(formData: FormData): Promise<ActionResponse> {
+export async function saveWeeklySchedule(formData: FormData): Promise<ActionResponse> {
   try {
     const supabase = createServiceClient();
     
-    const scheduleData = {
-      doctor_id: formData.get("doctor_id") as string,
-      clinic_name: formData.get("clinic_name") as string,
-      address: formData.get("address") as string,
-      day_of_week: parseInt(formData.get("day_of_week") as string),
-      start_time: formData.get("start_time") as string,
-      end_time: formData.get("end_time") as string,
-      slot_type: formData.get("slot_type") as string,
-      is_active: formData.get("is_active") === "true",
-    };
+    const payloadStr = formData.get("payload") as string;
+    if (!payloadStr) return { error: "Missing payload" };
+    
+    const { doctor_id, clinic_name, old_clinic_name, address, days } = JSON.parse(payloadStr);
 
-    const { error } = await supabase.from("doctor_schedules").insert(scheduleData);
-    if (error) return { error: error.message };
+    // If clinic_name changed, we need to update all schedules for this doctor at the old clinic first
+    if (old_clinic_name && old_clinic_name !== clinic_name) {
+      const { error: renameError } = await supabase
+        .from("doctor_schedules")
+        .update({ clinic_name, address })
+        .eq("doctor_id", doctor_id)
+        .eq("clinic_name", old_clinic_name);
+        
+      if (renameError) return { error: renameError.message };
+    }
+
+    for (const day of days) {
+      if (day.id) {
+        if (!day.is_active) {
+          // Delete it
+          await supabase.from("doctor_schedules").delete().eq("id", day.id);
+        } else {
+          // Update it
+          await supabase.from("doctor_schedules").update({
+            day_of_week: day.day_of_week,
+            start_time: day.start_time,
+            end_time: day.end_time,
+            slot_type: day.slot_type,
+            clinic_name,
+            address
+          }).eq("id", day.id);
+        }
+      } else {
+        if (day.is_active) {
+          // Insert new
+          await supabase.from("doctor_schedules").insert({
+            doctor_id,
+            clinic_name,
+            address,
+            day_of_week: day.day_of_week,
+            start_time: day.start_time,
+            end_time: day.end_time,
+            slot_type: day.slot_type,
+            is_active: true
+          });
+        }
+      }
+    }
 
     revalidatePath("/admin/schedules");
     return { success: true };
@@ -163,38 +149,25 @@ export async function createSchedule(formData: FormData): Promise<ActionResponse
   }
 }
 
-export async function updateSchedule(id: string, formData: FormData): Promise<ActionResponse> {
+export async function deleteWeeklySchedule(formData: FormData): Promise<ActionResponse> {
   try {
     const supabase = createServiceClient();
-    
-    const scheduleData = {
-      doctor_id: formData.get("doctor_id") as string,
-      clinic_name: formData.get("clinic_name") as string,
-      address: formData.get("address") as string,
-      day_of_week: parseInt(formData.get("day_of_week") as string),
-      start_time: formData.get("start_time") as string,
-      end_time: formData.get("end_time") as string,
-      slot_type: formData.get("slot_type") as string,
-      is_active: formData.get("is_active") === "true",
-    };
+    const doctor_id = formData.get("doctor_id") as string;
+    const clinic_name = formData.get("clinic_name") as string;
 
-    const { error } = await supabase.from("doctor_schedules").update(scheduleData).eq("id", id);
+    const { error } = await supabase
+      .from("doctor_schedules")
+      .delete()
+      .eq("doctor_id", doctor_id)
+      .eq("clinic_name", clinic_name);
+
     if (error) return { error: error.message };
 
     revalidatePath("/admin/schedules");
-    return { success: true };
+    redirect("/admin/schedules?success=deleted");
   } catch (err: any) {
     return { error: err.message };
   }
-}
-
-export async function deleteSchedule(id: string) {
-  const supabase = createServiceClient();
-  const { error } = await supabase.from("doctor_schedules").delete().eq("id", id);
-  if (error) return { error: error.message };
-
-  revalidatePath("/admin/schedules");
-  redirect("/admin/schedules?success=deleted");
 }
 
 // ── Reviews ───────────────────────────────────────────────────────────────────

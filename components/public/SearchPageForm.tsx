@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Search, MapPin, Stethoscope, Clock } from "lucide-react";
 import Link from "next/link";
 import { SPECIALTIES } from "@/types";
+import { useAuthStore } from "@/store/useAuthStore";
+import { cn } from "@/lib/utils";
 
 interface SearchPageFormProps {
   initialQ: string;
@@ -24,6 +26,8 @@ export function SearchPageForm({
   citiesList,
 }: SearchPageFormProps) {
   const router = useRouter();
+  const { language } = useAuthStore();
+  const isUr = language === "ur";
   
   const [q, setQ] = useState(initialQ);
   const [city, setCity] = useState(initialCity);
@@ -42,11 +46,9 @@ export function SearchPageForm({
     router.push(`/search?${params.toString()}`);
   };
 
-  // We can also trigger search immediately on toggle switch change
   const handleToggleAvailable = (checked: boolean) => {
     setAvailableNow(checked);
     
-    // Auto submit form on toggle
     const params = new URLSearchParams();
     if (q.trim()) params.append("q", q.trim());
     if (city) params.append("city", city);
@@ -59,30 +61,34 @@ export function SearchPageForm({
   return (
     <form onSubmit={handleSearch}>
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
-        <div className="flex flex-col md:flex-row">
+        <div className={cn("flex flex-col md:flex-row", isUr && "flex-row-reverse")}>
           {/* Doctor search */}
-          <div className="flex-1 relative border-b md:border-b-0 md:border-r border-[#E2E8F0]">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#94A3B8]" />
+          <div className={cn("flex-1 relative border-b md:border-b-0 border-[#E2E8F0]", isUr ? "md:border-l" : "md:border-r")}>
+            <Search className={cn("absolute top-1/2 -translate-y-1/2 w-5 h-5 text-[#94A3B8]", isUr ? "right-4" : "left-4")} />
             <input
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Doctor name or specialty..."
-              className="w-full pl-12 pr-4 py-4 text-[#0F172A] text-sm focus:outline-none
-                         placeholder:text-[#94A3B8] bg-transparent"
+              placeholder={isUr ? "ڈاکٹر کا نام یا بیماری..." : "Doctor name or specialty..."}
+              className={cn(
+                "w-full py-4 text-[#0F172A] text-sm focus:outline-none placeholder:text-[#94A3B8] bg-transparent",
+                isUr ? "pr-12 pl-4 text-right font-urdu text-base" : "pl-12 pr-4"
+              )}
             />
           </div>
 
           {/* City */}
-          <div className="relative border-b md:border-b-0 md:border-r border-[#E2E8F0] md:w-44">
-            <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8] pointer-events-none" />
+          <div className={cn("relative border-b md:border-b-0 border-[#E2E8F0] md:w-44", isUr ? "md:border-l" : "md:border-r")}>
+            <MapPin className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8] pointer-events-none", isUr ? "right-4" : "left-4")} />
             <select
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full pl-10 pr-8 py-4 text-[#334155] text-sm bg-transparent
-                         focus:outline-none appearance-none cursor-pointer"
+              className={cn(
+                "w-full py-4 text-[#334155] text-sm bg-transparent focus:outline-none appearance-none cursor-pointer",
+                isUr ? "pr-10 pl-8 text-right font-urdu text-base direction-rtl" : "pl-10 pr-8"
+              )}
             >
-              <option value="">All Cities</option>
+              <option value="">{isUr ? "تمام شہر" : "All Cities"}</option>
               {citiesList?.map((c) => (
                 <option key={c.name_en} value={c.name_en}>
                   {c.name_en}
@@ -92,15 +98,17 @@ export function SearchPageForm({
           </div>
 
           {/* Specialty */}
-          <div className="relative border-b md:border-b-0 md:border-r border-[#E2E8F0] md:w-52">
-            <Stethoscope className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8] pointer-events-none" />
+          <div className={cn("relative border-b md:border-b-0 border-[#E2E8F0] md:w-52", isUr ? "md:border-l" : "md:border-r")}>
+            <Stethoscope className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8] pointer-events-none", isUr ? "right-4" : "left-4")} />
             <select
               value={specialty}
               onChange={(e) => setSpecialty(e.target.value)}
-              className="w-full pl-10 pr-8 py-4 text-[#334155] text-sm bg-transparent
-                         focus:outline-none appearance-none cursor-pointer"
+              className={cn(
+                "w-full py-4 text-[#334155] text-sm bg-transparent focus:outline-none appearance-none cursor-pointer",
+                isUr ? "pr-10 pl-8 text-right font-urdu text-base direction-rtl" : "pl-10 pr-8"
+              )}
             >
-              <option value="">All Specialties</option>
+              <option value="">{isUr ? "تمام بیماریاں" : "All Specialties"}</option>
               {SPECIALTIES.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -113,17 +121,17 @@ export function SearchPageForm({
           <div className="p-2 flex-shrink-0">
             <button
               type="submit"
-              className="btn-primary w-full md:w-auto px-7 py-3 h-full rounded-xl"
+              className={cn("btn-primary w-full md:w-auto px-7 py-3 h-full rounded-xl flex items-center justify-center gap-2", isUr && "flex-row-reverse font-urdu text-lg")}
             >
               <Search className="w-4 h-4" />
-              Search
+              {isUr ? "تلاش کریں" : "Search"}
             </button>
           </div>
         </div>
 
         {/* Available Now toggle */}
-        <div className="px-4 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center gap-3">
-          <label className="flex items-center gap-2.5 cursor-pointer group w-fit">
+        <div className={cn("px-4 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center gap-3", isUr && "flex-row-reverse")}>
+          <label className={cn("flex items-center gap-2.5 cursor-pointer group w-fit", isUr && "flex-row-reverse")}>
             <div className="relative">
               <input
                 type="checkbox"
@@ -132,17 +140,21 @@ export function SearchPageForm({
                 className="sr-only peer"
               />
               <div
-                className="w-9 h-5 bg-[#E2E8F0] peer-checked:bg-[#0F5C34] rounded-full transition-colors
-                           peer-focus:ring-2 peer-focus:ring-[#0F5C34]/25"
+                className={cn("w-9 h-5 bg-[#E2E8F0] rounded-full transition-colors peer-focus:ring-2 peer-focus:ring-[#0F5C34]/25",
+                  isUr ? "peer-checked:bg-[#0F5C34]" : "peer-checked:bg-[#0F5C34]"
+                )}
               />
               <div
-                className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow
-                           peer-checked:translate-x-4 transition-transform"
+                className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform", 
+                  isUr 
+                    ? (availableNow ? "right-0.5 -translate-x-4" : "right-0.5") 
+                    : "left-0.5 peer-checked:translate-x-4"
+                )}
               />
             </div>
-            <span className="flex items-center gap-1.5 text-sm font-medium text-[#334155]">
+            <span className={cn("flex items-center gap-1.5 text-sm font-medium text-[#334155]", isUr && "flex-row-reverse font-urdu text-base")}>
               <Clock className="w-4 h-4 text-emerald-500" />
-              Available Now
+              {isUr ? "ابھی دستیاب" : "Available Now"}
             </span>
           </label>
 
@@ -155,10 +167,10 @@ export function SearchPageForm({
                 setSpecialty("");
                 setAvailableNow(false);
               }}
-              className="ml-auto text-xs text-[#64748B] hover:text-[#0F5C34] font-medium
-                         flex items-center gap-1 transition-colors"
+              className={cn("text-xs text-[#64748B] hover:text-[#0F5C34] font-medium flex items-center gap-1 transition-colors", 
+                isUr ? "font-urdu text-sm mr-auto" : "ml-auto")}
             >
-              Clear filters ×
+              {isUr ? "× فلٹرز ختم کریں" : "Clear filters ×"}
             </Link>
           )}
         </div>

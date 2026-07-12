@@ -7,19 +7,7 @@ export interface City {
   province: string | null;
 }
 
-export interface Hospital {
-  id: string;
-  name: string;
-  city_id: string;
-  address: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  phone: string | null;
-  is_verified: boolean;
-  created_at: string;
-  // Joined
-  city?: City;
-}
+
 
 export interface Doctor {
   id: string;
@@ -43,7 +31,8 @@ export interface Doctor {
 export interface DoctorSchedule {
   id: string;
   doctor_id: string;
-  hospital_id: string;
+  clinic_name: string;
+  address: string | null;
   day_of_week: DayOfWeek;
   start_time: string; // "HH:MM:SS"
   end_time: string;   // "HH:MM:SS"
@@ -51,7 +40,6 @@ export interface DoctorSchedule {
   is_active: boolean;
   // Joined
   doctor?: Doctor;
-  hospital?: Hospital;
 }
 
 export interface Review {
@@ -90,7 +78,7 @@ export const DAY_NAMES: Record<DayOfWeek, { en: string; ur: string; short: strin
 
 export type SlotType = "regular" | "special" | "holiday";
 
-export type AdminRole = "super_admin" | "hospital_admin" | "doctor_admin";
+export type AdminRole = "super_admin" | "doctor_admin";
 
 export type DoctorSpecialty =
   | "General Physician"
@@ -168,7 +156,6 @@ export interface DoctorSearchParams {
   specialty?: DoctorSpecialty;
   q?: string;
   available_now?: boolean;
-  hospital?: string;
   sort?: "rating" | "experience" | "relevance";
   page?: number;
 }
@@ -185,7 +172,6 @@ export interface ChatIntent {
   city?: string;
   specialty?: DoctorSpecialty;
   doctorName?: string;
-  hospitalName?: string;
   day?: DayOfWeek;
   timeQuery?: "now" | "today" | "specific";
 }
@@ -204,19 +190,12 @@ export interface DoctorFormData {
   is_verified?: boolean;
 }
 
-export interface HospitalFormData {
-  name: string;
-  city_id: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
-  phone?: string;
-  is_verified?: boolean;
-}
+
 
 export interface ScheduleFormData {
   doctor_id: string;
-  hospital_id: string;
+  clinic_name: string;
+  address?: string;
   day_of_week: DayOfWeek;
   start_time: string;
   end_time: string;

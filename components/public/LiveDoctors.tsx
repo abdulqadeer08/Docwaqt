@@ -30,8 +30,9 @@ export function LiveDoctors() {
           id,
           start_time,
           end_time,
-          doctor:doctors (id, full_name, specialty, photo_url, is_verified),
-          hospital:hospitals (id, name, cities(name_en))
+          clinic_name,
+          address,
+          doctor:doctors (id, full_name, specialty, photo_url, is_verified, city:cities(name_en))
         `)
         .eq("is_active", true)
         .eq("day_of_week", currentDay)
@@ -84,7 +85,6 @@ export function LiveDoctors() {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       {doctors.map((schedule) => {
         const doc: any = schedule.doctor;
-        const hosp: any = schedule.hospital;
         return (
           <div key={schedule.id} className="relative card p-5 bg-white border border-gray-100 hover:border-primary/30 hover:shadow-lg transition-all group">
             <div className="flex items-start gap-4">
@@ -111,9 +111,9 @@ export function LiveDoctors() {
                 <div className="mt-3 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs text-gray-600 relative z-10">
                     <MapPin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                    <Link href={`/hospitals/${hosp?.id}`} className="truncate hover:text-primary transition-colors font-medium">
-                      {hosp?.name}, {hosp?.cities?.name_en}
-                    </Link>
+                    <span className="truncate font-medium">
+                      {schedule.clinic_name}, {doc.city?.name_en}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-gray-600">
                     <Clock className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 animate-pulse" />

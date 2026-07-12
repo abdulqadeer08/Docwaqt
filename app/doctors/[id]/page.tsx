@@ -33,7 +33,6 @@ export default async function DoctorProfilePage({ params }: Props) {
 
   if (doctorError || !doctor) notFound();
 
-  // Fetch schedules with hospital details
   const { data: schedules } = await supabase
     .from("doctor_schedules")
     .select(`
@@ -42,25 +41,27 @@ export default async function DoctorProfilePage({ params }: Props) {
       start_time,
       end_time,
       slot_type,
-      hospital:hospitals(id, name, address, phone)
+      clinic_name,
+      address
     `)
     .eq("doctor_id", doctor.id)
     .eq("is_active", true);
 
-  // Group schedules by hospital
-  const schedulesByHospital = schedules?.reduce((acc: any, curr: any) => {
-    const hospId = curr.hospital.id;
-    if (!acc[hospId]) {
-      acc[hospId] = {
-        hospital: curr.hospital,
+  // Group schedules by clinic
+  const schedulesByClinic = schedules?.reduce((acc: any, curr: any) => {
+    const clinicName = curr.clinic_name || "Main Clinic";
+    if (!acc[clinicName]) {
+      acc[clinicName] = {
+        clinic_name: clinicName,
+        address: curr.address,
         schedules: []
       };
     }
-    acc[hospId].schedules.push(curr);
+    acc[clinicName].schedules.push(curr);
     return acc;
   }, {}) || {};
 
-  const hospitals = Object.values(schedulesByHospital);
+  const clinics = Object.values(schedulesByClinic);
 
   // Fetch approved reviews
   const { data: reviews } = await supabase
@@ -172,38 +173,33 @@ export default async function DoctorProfilePage({ params }: Props) {
           
           {/* Main Content: Schedules */}
           <div className="md:col-span-2 space-y-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 border-b pb-2">Availability & Hospitals</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4 border-b pb-2">Availability & Clinics</h2>
             
-            {hospitals.length === 0 ? (
+            {clinics.length === 0 ? (
               <div className="card p-8 text-center text-gray-500 bg-white">
                 <Clock className="w-10 h-10 mx-auto text-gray-300 mb-3" />
                 No schedules available.
               </div>
             ) : (
-              hospitals.map((h: any) => (
-                <div key={h.hospital.id} className="card p-6 bg-white border border-gray-100 hover:shadow-md transition-shadow">
+              clinics.map((c: any, index: number) => (
+                <div key={index} className="card p-6 bg-white border border-gray-100 hover:shadow-md transition-shadow">
                   <div className="flex items-start justify-between gap-4 mb-2">
                     <div>
                       <h3 className="text-lg font-bold text-gray-900 mb-1">
-                        <Link href={`/hospitals/${h.hospital.id}`} className="hover:text-primary transition-colors">
-                          {h.hospital.name}
-                        </Link>
+                        {c.clinic_name}
                       </h3>
                       <div className="flex flex-col gap-1 text-sm text-gray-500">
-                        {h.hospital.address && (
+                        {c.address && (
                           <div className="flex items-start gap-1.5">
                             <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" /> 
-                            <span>{h.hospital.address}</span>
+                            <span>{c.address}</span>
                           </div>
-                        )}
-                        {h.hospital.phone && (
-                          <CopyPhoneButton phone={h.hospital.phone} />
                         )}
                       </div>
                     </div>
-                    {h.hospital.address && (
+                    {c.address && (
                       <a 
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.hospital.name}, ${h.hospital.address}`)}`}
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.clinic_name}, ${c.address}`)}`}
                         target="_blank" rel="noopener noreferrer"
                         className="flex-shrink-0 text-primary hover:bg-primary-50 p-2 rounded-lg transition-colors border border-primary-100"
                         title="View on Map"
@@ -214,7 +210,7 @@ export default async function DoctorProfilePage({ params }: Props) {
                   </div>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-50">
-                    {h.schedules.sort((a: any, b: any) => a.day_of_week - b.day_of_week).map((s: any) => (
+                    {c.schedules.sort((a: any, b: any) => a.day_of_week - b.day_of_week).map((s: any) => (
                       <div key={s.id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-100">
                         <span className="font-semibold text-gray-700 text-sm">{DAY_NAMES[s.day_of_week as DayOfWeek]?.en}</span>
                         <div className="text-right">
