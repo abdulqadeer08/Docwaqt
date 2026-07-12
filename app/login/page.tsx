@@ -61,10 +61,11 @@ function LoginForm() {
           .eq("user_id", data.user.id)
           .single();
 
+        router.refresh();
         if (roleData?.role) {
-          window.location.href = "/admin/dashboard";
+          router.push("/admin/dashboard");
         } else {
-          window.location.href = redirectTo === "/admin/dashboard" ? "/" : redirectTo;
+          router.push(redirectTo === "/admin/dashboard" ? "/" : redirectTo);
         }
       }
     } catch {
@@ -303,9 +304,9 @@ export default function LoginPage() {
 
           <p className="mt-6 text-center text-xs text-[#94A3B8]">
             By signing in, you agree to our{" "}
-            <Link href="/" className="underline hover:text-[#64748B]">Terms</Link>{" "}
+            <Link href="/terms" className="underline hover:text-[#64748B]">Terms</Link>{" "}
             and{" "}
-            <Link href="/" className="underline hover:text-[#64748B]">Privacy Policy</Link>.
+            <Link href="/privacy" className="underline hover:text-[#64748B]">Privacy Policy</Link>.
           </p>
         </div>
       </div>

@@ -1,7 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
-import { MapPin, Phone, Building2, Clock, Star, Map as MapIcon } from "lucide-react";
+import { MapPin, Phone, Building2, Clock, Star, Map as MapIcon, ChevronRight, Home } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
+import { CopyPhoneButton } from "@/components/public/CopyPhoneButton";
 import { DAY_NAMES } from "@/types";
 import type { Metadata, ResolvingMetadata } from "next";
 
@@ -65,8 +67,19 @@ export default async function HospitalProfilePage({ params }: Props) {
   return (
     <div className="bg-gray-50 min-h-screen pb-12">
       {/* Header Profile Section */}
-      <div className="bg-primary/5 border-b border-primary/10 pt-24 pb-12">
-        <div className="container-custom max-w-4xl">
+      <div className="bg-primary/5 border-b border-primary/10 pt-24 pb-12 relative">
+        {/* Breadcrumbs */}
+        <div className="container-custom max-w-4xl absolute top-6 left-0 right-0">
+          <nav className="flex items-center text-sm text-gray-500 gap-2 mb-8">
+            <Link href="/" className="hover:text-primary transition-colors"><Home className="w-4 h-4" /></Link>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <Link href="/hospitals" className="hover:text-primary transition-colors">Hospitals</Link>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-gray-900 font-medium truncate">{hospital.name}</span>
+          </nav>
+        </div>
+
+        <div className="container-custom max-w-4xl mt-6">
           <div className="flex flex-col md:flex-row gap-6 items-center md:items-start text-center md:text-left">
             <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl border-4 border-white shadow-xl overflow-hidden flex-shrink-0 bg-white flex items-center justify-center text-primary mx-auto md:mx-0">
               <Building2 className="w-12 h-12 md:w-16 md:h-16 opacity-80" />
@@ -92,9 +105,8 @@ export default async function HospitalProfilePage({ params }: Props) {
                   </span>
                 </div>
                 {hospital.phone && (
-                  <div className="flex items-center gap-2 justify-center md:justify-start text-base">
-                    <Phone className="w-5 h-5 text-gray-400" />
-                    <a href={`tel:${hospital.phone}`} className="hover:text-primary transition-colors">{hospital.phone}</a>
+                  <div className="flex items-center justify-center md:justify-start">
+                    <CopyPhoneButton phone={hospital.phone} />
                   </div>
                 )}
               </div>
@@ -141,9 +153,9 @@ export default async function HospitalProfilePage({ params }: Props) {
                 <div key={doc.id} className="card bg-white border border-gray-100 overflow-hidden">
                   <div className="p-5 border-b border-gray-50 bg-gray-50/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <Link href={`/doctors/${doc.id}`} className="flex items-center gap-4 group">
-                      <div className="w-14 h-14 rounded-full border-2 border-primary/10 overflow-hidden flex-shrink-0 bg-primary/5 flex items-center justify-center text-primary text-xl font-bold group-hover:scale-105 transition-transform">
+                      <div className="w-14 h-14 rounded-full border-2 border-primary/10 overflow-hidden flex-shrink-0 bg-primary/5 flex items-center justify-center text-primary text-xl font-bold group-hover:scale-105 transition-transform relative">
                         {doc.photo_url ? (
-                          <img src={doc.photo_url} alt={doc.full_name} className="w-full h-full object-cover" />
+                          <Image src={doc.photo_url} alt={doc.full_name} fill className="object-cover" sizes="56px" />
                         ) : (
                           <span>{doc.full_name.substring(0, 2).toUpperCase()}</span>
                         )}

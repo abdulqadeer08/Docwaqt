@@ -37,9 +37,9 @@ const TRUST_BADGES = [
 ];
 
 const SOCIAL_LINKS = [
-  { href: "#", icon: Facebook,  label: "Facebook",  color: "hover:bg-blue-600" },
-  { href: "#", icon: Twitter,   label: "Twitter",   color: "hover:bg-sky-500" },
-  { href: "#", icon: Instagram, label: "Instagram", color: "hover:bg-pink-600" },
+  { href: "https://facebook.com", icon: Facebook,  label: "Facebook",  color: "hover:bg-blue-600" },
+  { href: "https://twitter.com",   icon: Twitter,   label: "Twitter",   color: "hover:bg-sky-500" },
+  { href: "https://instagram.com", icon: Instagram, label: "Instagram", color: "hover:bg-pink-600" },
 ];
 
 export function Footer() {

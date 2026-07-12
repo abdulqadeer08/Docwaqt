@@ -327,7 +327,7 @@ export function AIChatbot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-24 right-6 w-[400px] h-[580px] bg-white rounded-2xl border border-gray-200 shadow-2xl flex flex-col overflow-hidden max-w-[calc(100vw-32px)] max-h-[calc(100vh-120px)]"
+            className="fixed bottom-0 right-0 w-full h-[100dvh] sm:bottom-24 sm:right-6 sm:w-[400px] sm:h-[600px] bg-[#EFEAE2] sm:bg-white sm:rounded-2xl border-0 sm:border border-gray-200 shadow-2xl flex flex-col overflow-hidden z-[100]"
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-[#0F5C34] to-[#1A7A48] p-4 text-white flex items-center justify-between">
@@ -362,9 +362,9 @@ export function AIChatbot() {
                 
                 return (
                   <div key={index} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
-                    <div className={`relative max-w-[85%] rounded-2xl px-4 py-3 shadow-sm border ${
-                      isUser ? "bg-[#0F5C34] text-white border-transparent rounded-tr-none" 
-                             : "bg-white text-[#0F172A] border-[#E2E8F0] rounded-tl-none group"
+                    <div className={`relative max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm border ${
+                      isUser ? "bg-[#DCF8C6] text-[#111B21] border-transparent rounded-tr-none" 
+                             : "bg-white text-[#111B21] border-[#E2E8F0] rounded-tl-none group"
                     }`}>
                       {fileUrl && fileType === "image" && (
                         <img src={fileUrl} alt="Uploaded attachment" className="w-full max-h-48 object-cover rounded-xl mb-2 border border-black/10" />
@@ -386,10 +386,17 @@ export function AIChatbot() {
                       </p>
                       )}
                       
-                      <div className={`flex items-center justify-between mt-2 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
-                        <span className={`text-[10px] font-medium ${isUser ? "text-emerald-100/60" : "text-[#94A3B8]"}`}>
-                          {msg.timestamp}
-                        </span>
+                      <div className={`flex items-center justify-between mt-1 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] font-medium text-gray-500">
+                            {msg.timestamp}
+                          </span>
+                          {isUser && (
+                            <svg className="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          )}
+                        </div>
                         
                         {/* Speaker Button for AI */}
                         {!isUser && textContent && (

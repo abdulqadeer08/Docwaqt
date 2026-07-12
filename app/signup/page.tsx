@@ -438,9 +438,9 @@ export default function SignupPage() {
 
           <p className="mt-5 text-center text-xs text-[#94A3B8]">
             By creating an account, you agree to our{" "}
-            <Link href="/" className="underline hover:text-[#64748B]">Terms</Link>{" "}
+            <Link href="/terms" className="underline hover:text-[#64748B]">Terms</Link>{" "}
             and{" "}
-            <Link href="/" className="underline hover:text-[#64748B]">Privacy Policy</Link>.
+            <Link href="/privacy" className="underline hover:text-[#64748B]">Privacy Policy</Link>.
           </p>
         </div>
       </div>

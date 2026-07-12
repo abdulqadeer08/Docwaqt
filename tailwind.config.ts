@@ -61,8 +61,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["Plus Jakarta Sans", "Inter", "sans-serif"],
-        urdu: ["Noto Nastaliq Urdu", "serif"],
+        sans: ["var(--font-plus-jakarta)", "Inter", "sans-serif"],
+        urdu: ["var(--font-noto-urdu)", "serif"],
       },
       borderRadius: {
         sm:   "0.375rem",

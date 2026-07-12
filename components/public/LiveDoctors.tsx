@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import Image from "next/image";
 import { Clock, MapPin } from "lucide-react";
 
 export function LiveDoctors() {
@@ -87,9 +88,9 @@ export function LiveDoctors() {
         return (
           <div key={schedule.id} className="relative card p-5 bg-white border border-gray-100 hover:border-primary/30 hover:shadow-lg transition-all group">
             <div className="flex items-start gap-4">
-              <div className="w-14 h-14 rounded-full border-2 border-primary/10 overflow-hidden flex-shrink-0 bg-primary/5 flex items-center justify-center text-primary font-bold">
+              <div className="w-[70px] h-[70px] rounded-full overflow-hidden flex-shrink-0 bg-gradient-to-br from-[#0F5C34]/10 to-[#0D9488]/10 flex items-center justify-center border-2 border-white shadow-sm relative">
                 {doc.photo_url ? (
-                  <img src={doc.photo_url} alt={doc.full_name} className="w-full h-full object-cover" />
+                  <Image src={doc.photo_url} alt={doc.full_name} fill className="object-cover" sizes="70px" />
                 ) : (
                   <span>{doc.full_name.substring(0, 2).toUpperCase()}</span>
                 )}

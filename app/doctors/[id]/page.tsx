@@ -1,8 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
-import { MapPin, Star, Clock, FileText, CheckCircle2 } from "lucide-react";
+import Image from "next/image";
+import { MapPin, Star, Clock, FileText, CheckCircle2, ChevronRight, Home } from "lucide-react";
 import Link from "next/link";
 import { ReviewForm } from "@/components/public/ReviewForm";
+import { ShareDoctorButton } from "@/components/public/ShareDoctorButton";
+import { CopyPhoneButton } from "@/components/public/CopyPhoneButton";
 import { DAY_NAMES, type DayOfWeek } from "@/types";
 import type { Metadata, ResolvingMetadata } from "next";
 
@@ -74,19 +77,42 @@ export default async function DoctorProfilePage({ params }: Props) {
   return (
     <div className="bg-gray-50 min-h-screen pb-12">
       {/* Header Profile Section */}
-      <div className="bg-primary/5 border-b border-primary/10 pt-24 pb-12">
-        <div className="container-custom max-w-4xl">
-          <div className="flex flex-col md:flex-row gap-8 items-center md:items-start text-center md:text-left">
-            <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border-4 border-white shadow-xl overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center text-primary text-4xl font-bold mx-auto md:mx-0">
+      <div className="bg-primary/5 border-b border-primary/10 pt-24 pb-12 relative">
+        {/* Breadcrumbs */}
+        <div className="container-custom max-w-4xl absolute top-6 left-0 right-0">
+          <nav className="flex items-center text-sm text-gray-500 gap-2 mb-8">
+            <Link href="/" className="hover:text-primary transition-colors"><Home className="w-4 h-4" /></Link>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <Link href="/search" className="hover:text-primary transition-colors">Doctors</Link>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-gray-900 font-medium truncate">{doctor.full_name}</span>
+          </nav>
+        </div>
+
+        <div className="container-custom max-w-4xl mt-6">
+          <div className="flex flex-col md:flex-row gap-8 items-center md:items-start text-center md:text-left relative">
+            <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border-4 border-white shadow-xl overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center text-primary text-4xl font-bold mx-auto md:mx-0 relative">
               {doctor.photo_url ? (
-                <img src={doctor.photo_url} alt={doctor.full_name} className="w-full h-full object-cover" />
+                <Image
+                  src={doctor.photo_url}
+                  alt={doctor.full_name}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 768px) 128px, 160px"
+                  priority
+                />
               ) : (
                 <span>{doctor.full_name.substring(0, 2).toUpperCase()}</span>
               )}
             </div>
-            <div className="flex-1">
+            {/* Share Button (Desktop top-right of info, Mobile bottom of info handled in absolute for mobile?) */}
+            <div className="absolute top-0 right-0 hidden md:block">
+              <ShareDoctorButton doctorName={doctor.full_name} />
+            </div>
+            
+            <div className="flex-1 relative w-full">
               <div className="flex flex-col md:flex-row md:items-center gap-3 mb-2 justify-center md:justify-start">
-                <h1 className="text-3xl md:text-4xl font-bold text-gray-900 flex items-center gap-2">
+                <h1 className="text-3xl md:text-4xl font-bold text-gray-900 flex items-center gap-2 justify-center md:justify-start">
                   {doctor.full_name}
                   {doctor.is_verified && (
                     <svg className="w-6 h-6 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
@@ -131,6 +157,11 @@ export default async function DoctorProfilePage({ params }: Props) {
                   ))}
                 </div>
               )}
+              
+              {/* Share button for Mobile */}
+              <div className="mt-6 flex justify-center md:hidden">
+                <ShareDoctorButton doctorName={doctor.full_name} />
+              </div>
             </div>
           </div>
         </div>
@@ -166,10 +197,7 @@ export default async function DoctorProfilePage({ params }: Props) {
                           </div>
                         )}
                         {h.hospital.phone && (
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
-                            <a href={`tel:${h.hospital.phone}`} className="hover:text-primary transition-colors">{h.hospital.phone}</a>
-                          </div>
+                          <CopyPhoneButton phone={h.hospital.phone} />
                         )}
                       </div>
                     </div>

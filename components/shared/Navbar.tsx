@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, Menu, X, Globe, LogIn, LogOut, User, ChevronDown, Stethoscope } from "lucide-react";
+import { Search, Menu, X, Globe, LogIn, LogOut, User, ChevronDown, Stethoscope, ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -68,24 +68,35 @@ export function Navbar() {
         <div className="container-custom">
           <div className="flex items-center justify-between h-[68px]">
 
-            {/* ── Logo ── */}
-            <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm
-                           group-hover:shadow-md transition-all duration-300 group-hover:scale-105"
-                style={{ background: "linear-gradient(135deg, #0F5C34 0%, #1A7A48 100%)" }}
-              >
-                <Stethoscope className="w-5 h-5 text-white" strokeWidth={2} />
-              </div>
-              <div className="flex flex-col leading-none">
-                <span className="font-bold text-[#0F172A] text-[17px] tracking-tight">
-                  Doctor<span className="text-[#0F5C34]">Waqt</span>
-                </span>
-                <span className="text-[9px] text-[#0F5C34] font-semibold tracking-widest uppercase hidden sm:block">
-                  سہی ڈاکٹر، سہی وقت
-                </span>
-              </div>
-            </Link>
+            {/* ── Back Button & Logo ── */}
+            <div className="flex items-center gap-2 lg:gap-3 flex-shrink-0">
+              {pathname !== "/" && (
+                <button
+                  onClick={() => router.back()}
+                  className="p-1.5 md:p-2 rounded-xl text-[#64748B] hover:text-[#0F5C34] hover:bg-[#0F5C34]/10 transition-colors"
+                  aria-label="Go back"
+                >
+                  <ArrowLeft className="w-5 h-5 md:w-5 md:h-5" />
+                </button>
+              )}
+              <Link href="/" className="flex items-center gap-2.5 group">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm
+                             group-hover:shadow-md transition-all duration-300 group-hover:scale-105"
+                  style={{ background: "linear-gradient(135deg, #0F5C34 0%, #1A7A48 100%)" }}
+                >
+                  <Stethoscope className="w-5 h-5 text-white" strokeWidth={2} />
+                </div>
+                <div className="flex flex-col leading-none">
+                  <span className="font-bold text-[#0F172A] text-[17px] tracking-tight">
+                    Doctor<span className="text-[#0F5C34]">Waqt</span>
+                  </span>
+                  <span className="text-[9px] text-[#0F5C34] font-semibold tracking-widest uppercase hidden sm:block">
+                    سہی ڈاکٹر، سہی وقت
+                  </span>
+                </div>
+              </Link>
+            </div>
 
             {/* ── Desktop Search ── */}
             <form
