@@ -118,11 +118,20 @@ export function AIChatbot() {
     setLoading(true);
 
     try {
+      // Only send last 6 messages — keeps request small & fast
+      const trimmedMessages = newMessages.slice(-6).map(m => ({ role: m.role, content: m.content }));
+
+      // 20 second timeout — prevents hanging requests
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages.map(m => ({ role: m.role, content: m.content })) }),
+        body: JSON.stringify({ messages: trimmedMessages }),
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
 
       if (!res.ok) throw new Error("API call failed");
 
@@ -177,10 +186,13 @@ export function AIChatbot() {
       const finalHistory = [...newMessages, { ...assistantMessage, content: streamedContent }];
       saveChatHistory(finalHistory);
 
-    } catch (err) {
+    } catch (err: any) {
+      const isTimeout = err?.name === "AbortError";
       setMessages(prev => [...prev, {
         role: "assistant",
-        content: "Network error. Please try again.",
+        content: isTimeout
+          ? "⏱️ Response mein zyada waqt lag raha hai. Please dobara try karein."
+          : "Network error aaya. Please internet check karein aur dobara try karein.",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }]);
       setLoading(false);

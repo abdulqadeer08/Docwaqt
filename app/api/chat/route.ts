@@ -7,20 +7,6 @@ import mammoth from "mammoth";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-// ─── AI Client via OpenAI SDK (Using OpenRouter) ─────────────────────────
-function getAIClient(): { client: OpenAI; model: string } | null {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey || apiKey.startsWith("YOUR_")) return null;
-  
-  return {
-    client: new OpenAI({
-      apiKey: apiKey,
-      baseURL: "https://openrouter.ai/api/v1",
-    }),
-    model: "openrouter/auto",
-  };
-}
-
 // ─── Database Helpers ──────────────────────────────────────────────────────────
 async function dbSearchDoctors(query?: string, city?: string, specialty?: string) {
   const supabase = createServiceClient();
@@ -38,10 +24,8 @@ async function dbSearchDoctors(query?: string, city?: string, specialty?: string
 
 async function dbGetDoctorSchedules(doctorId?: string, doctorName?: string) {
   const supabase = createServiceClient();
-  
   let targetDoctorId = doctorId;
-  
-  // If doctorId is missing but name is provided, look up the doctor first
+
   if (!targetDoctorId && doctorName) {
     const { data: docs } = await supabase.from("doctors").select("id").ilike("full_name", `%${doctorName}%`).limit(1);
     if (docs && docs.length > 0) {
@@ -50,7 +34,7 @@ async function dbGetDoctorSchedules(doctorId?: string, doctorName?: string) {
       return { message: `Doctor '${doctorName}' database mein nahi milay. Kripya naam check karein.` };
     }
   }
-  
+
   if (!targetDoctorId) return { message: "Doctor ka ID ya naam bataein." };
 
   const { data, error } = await supabase
@@ -125,7 +109,7 @@ async function handleToolCall(name: string, args: any): Promise<any> {
   }
 }
 
-// ─── Tools (OpenAI format for Gemini OpenAI endpoint) ────────────────────────
+// ─── Tools ────────────────────────────────────────────────────────────────────
 const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: "function",
@@ -150,7 +134,7 @@ const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
       parameters: {
         type: "object",
         properties: {
-          doctor_id: { type: "string", description: "The ID of the doctor (if known)" },
+          doctor_id:   { type: "string", description: "The ID of the doctor (if known)" },
           doctor_name: { type: "string", description: "The name of the doctor (e.g. Wahab)" }
         },
       },
@@ -174,7 +158,7 @@ const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
 
 const SYSTEM_PROMPT = `You are DoctorWaqt AI — Pakistan's smartest healthcare assistant. Help patients find doctors, check schedules, and get medical guidance safely.
 
-RESPONSE STYLE: Be empathetic, concise, and structured. Use bullet points when needed.
+RESPONSE STYLE: Be empathetic, concise, and structured. Use bullet points when needed. Keep responses SHORT (max 3-4 sentences for general queries).
 LANGUAGE: Mirror user's language (Roman Urdu → Roman Urdu, Urdu → Urdu, English → English).
 
 MEDICAL GUIDELINES & FEATURES:
@@ -188,9 +172,6 @@ MEDICAL GUIDELINES & FEATURES:
    - You may suggest basic Over-The-Counter (OTC) medicines (like Paracetamol/Panadol for fever, ORS for dehydration).
    - NEVER prescribe antibiotics or restricted prescription drugs.
 
-3. Mandatory Disclaimer:
-   - ALWAYS include a brief disclaimer when giving health advice: "⚠️ *Main ek AI assistant hoon. Barae meharbani doctor se zaroor mashwara karein.*"
-
 SPECIALTY MAPPING (For search_doctors):
 - Sir dard/chakkar → Neurologist | Dil dard/BP → Cardiologist | Bachon ki bemari → Pediatrician
 - Hamla/khwateen → Gynecologist | Jild/daane → Dermatologist | Haath pair/jodon → Orthopedic  
@@ -199,7 +180,7 @@ SPECIALTY MAPPING (For search_doctors):
 
 "Abhi kaun free hai" / "available now" → call get_available_doctors_now immediately.
 "Doctor [Name] ka schedule?" → call get_doctor_schedules directly with doctor_name.
-Image/report uploaded → key finding in 1-2 lines → suggest specialty → add "⚠️ Doctor se zaroor check karayen."
+Image/report uploaded → key finding in 1-2 lines → suggest specialty.
 NEVER invent doctor names. Only use database results.`;
 
 // ─── POST Handler ─────────────────────────────────────────────────────────────
@@ -210,12 +191,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid messages." }, { status: 400 });
     }
 
-    // Build OpenAI-compatible message history
+    // ── Build message history (only last 6 messages to keep requests fast) ──
+    const recentMessages = messages.slice(-6);
+
     const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
       { role: "system", content: SYSTEM_PROMPT }
     ];
 
-    for (const m of messages) {
+    for (const m of recentMessages) {
       let contentToPush: any = m.content;
       if (m.role === "user" && Array.isArray(m.content)) {
         const newContent = [];
@@ -237,24 +220,32 @@ export async function POST(req: Request) {
         }
         contentToPush = newContent;
       }
-      
+
       if (m.role === "user") chatMessages.push({ role: "user", content: contentToPush });
       else if (m.role === "assistant") chatMessages.push({ role: "assistant", content: typeof m.content === "string" ? m.content : m.content?.[0]?.text || "" });
       else if (m.role === "tool") chatMessages.push({ role: "tool", tool_call_id: m.tool_call_id, content: m.content });
     }
 
-    // Define Fallback Chain
+    // ── Provider Chain: Fast model first, fallbacks for reliability ──
     const providers = [
       {
-        name: "OpenRouter",
-        client: new OpenAI({ apiKey: process.env.OPENROUTER_API_KEY, baseURL: "https://openrouter.ai/api/v1" }),
-        model: "openrouter/auto"
+        name: "OpenRouter-Gemini-Flash",
+        client: new OpenAI({
+          apiKey: process.env.OPENROUTER_API_KEY,
+          baseURL: "https://openrouter.ai/api/v1",
+        }),
+        // Gemini 2.5 Flash — fast, accurate, cheap
+        model: "google/gemini-2.5-flash",
       },
       {
-        name: "Gemini",
-        client: new OpenAI({ apiKey: process.env.GEMINI_API_KEY, baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/" }),
-        model: "gemini-1.5-flash"
-      }
+        name: "OpenRouter-Gemini-Flash-Lite",
+        client: new OpenAI({
+          apiKey: process.env.OPENROUTER_API_KEY,
+          baseURL: "https://openrouter.ai/api/v1",
+        }),
+        // Fallback: Gemini 2.5 Flash Lite — even cheaper
+        model: "google/gemini-2.5-flash-lite",
+      },
     ];
 
     let lastError = null;
@@ -268,39 +259,138 @@ export async function POST(req: Request) {
       console.log(`[Chat] Trying provider: ${provider.name} (${provider.model})`);
 
       try {
+        // ── OPTIMIZED: Single agentic loop — no double API call ──
         let loopCount = 0;
+        const currentMessages = [...chatMessages];
+
         while (loopCount < 5) {
-          // Check for tools first using stream: false
-          const response = await provider.client.chat.completions.create({
-            model: provider.model,
-            messages: chatMessages,
-            tools: TOOLS,
-            tool_choice: "auto",
-            stream: false,
-          });
+          // If not the first iteration (tool was called), do non-stream check
+          // If first iteration and no tools needed, go straight to stream
+          const needsToolCheck = loopCount > 0;
 
-          const assistantMessage = response.choices?.[0]?.message;
-          if (!assistantMessage) break;
+          if (needsToolCheck) {
+            // After tool call — get next action (non-streaming, fast)
+            const response = await provider.client.chat.completions.create({
+              model: provider.model,
+              messages: currentMessages,
+              tools: TOOLS,
+              tool_choice: "auto",
+              max_tokens: 500,
+              stream: false,
+            });
 
-          if (assistantMessage.tool_calls?.length) {
-            chatMessages.push(assistantMessage);
-            const toolResults = await Promise.all(
-              assistantMessage.tool_calls.map(async (tc: any) => {
-                let args: any = {};
-                try { args = typeof tc.function.arguments === "string" ? JSON.parse(tc.function.arguments) : tc.function.arguments; } catch {}
-                const result = await handleToolCall(tc.function.name, args);
-                return { role: "tool" as const, tool_call_id: tc.id, content: JSON.stringify(result) };
-              })
-            );
-            chatMessages.push(...toolResults);
-            loopCount++;
-            continue;
+            const assistantMessage = response.choices?.[0]?.message;
+            if (!assistantMessage) break;
+
+            if (assistantMessage.tool_calls?.length) {
+              currentMessages.push(assistantMessage);
+              const toolResults = await Promise.all(
+                assistantMessage.tool_calls.map(async (tc: any) => {
+                  let args: any = {};
+                  try { args = typeof tc.function.arguments === "string" ? JSON.parse(tc.function.arguments) : tc.function.arguments; } catch {}
+                  const result = await handleToolCall(tc.function.name, args);
+                  return { role: "tool" as const, tool_call_id: tc.id, content: JSON.stringify(result) };
+                })
+              );
+              currentMessages.push(...toolResults);
+              loopCount++;
+              continue;
+            }
+
+            // No more tool calls — stream final answer
+          } else {
+            // First call — stream directly with tools enabled
+            // If AI wants a tool, streaming will give us tool_calls in the first chunk
+            // We handle both paths: tool call detected → fallback to non-stream; no tool → stream directly
+            const streamResponse = await provider.client.chat.completions.create({
+              model: provider.model,
+              messages: currentMessages,
+              tools: TOOLS,
+              tool_choice: "auto",
+              max_tokens: 500,
+              stream: true,
+            });
+
+            // Collect stream to detect tool calls
+            let fullContent = "";
+            let toolCallsDetected: any[] = [];
+            let finishReason = "";
+            const chunks: any[] = [];
+
+            for await (const chunk of streamResponse) {
+              chunks.push(chunk);
+              const delta = chunk.choices?.[0]?.delta;
+              finishReason = chunk.choices?.[0]?.finish_reason || finishReason;
+
+              if (delta?.content) fullContent += delta.content;
+
+              // Detect tool calls in stream
+              if (delta?.tool_calls) {
+                for (const tc of delta.tool_calls) {
+                  if (tc.index !== undefined) {
+                    if (!toolCallsDetected[tc.index]) {
+                      toolCallsDetected[tc.index] = { id: "", function: { name: "", arguments: "" } };
+                    }
+                    if (tc.id) toolCallsDetected[tc.index].id = tc.id;
+                    if (tc.function?.name) toolCallsDetected[tc.index].function.name += tc.function.name;
+                    if (tc.function?.arguments) toolCallsDetected[tc.index].function.arguments += tc.function.arguments;
+                  }
+                }
+              }
+            }
+
+            // If tool calls detected → execute tools and loop
+            if (toolCallsDetected.length > 0 && finishReason === "tool_calls") {
+              currentMessages.push({
+                role: "assistant",
+                content: fullContent || null,
+                tool_calls: toolCallsDetected.map((tc, i) => ({
+                  id: tc.id || `call_${i}`,
+                  type: "function",
+                  function: tc.function,
+                })),
+              } as any);
+
+              const toolResults = await Promise.all(
+                toolCallsDetected.map(async (tc: any, i: number) => {
+                  let args: any = {};
+                  try { args = JSON.parse(tc.function.arguments || "{}"); } catch {}
+                  const result = await handleToolCall(tc.function.name, args);
+                  return { role: "tool" as const, tool_call_id: tc.id || `call_${i}`, content: JSON.stringify(result) };
+                })
+              );
+              currentMessages.push(...toolResults);
+              loopCount++;
+              continue; // Go to next iteration for final answer
+            }
+
+            // No tools — stream the collected content directly to client
+            const encoder = new TextEncoder();
+            const stream = new ReadableStream({
+              async start(controller) {
+                try {
+                  // Re-stream collected chunks content
+                  for (const chunk of chunks) {
+                    const content = chunk.choices?.[0]?.delta?.content;
+                    if (content) controller.enqueue(encoder.encode(content));
+                  }
+                } catch (e) {
+                  console.error("[Chat] Stream error:", e);
+                }
+                controller.close();
+              }
+            });
+
+            return new Response(stream, {
+              headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" }
+            });
           }
 
-          // If no tools, do final streaming response
-          const streamResponse = await provider.client.chat.completions.create({
+          // Stream the final answer (after tool resolution)
+          const finalStream = await provider.client.chat.completions.create({
             model: provider.model,
-            messages: chatMessages,
+            messages: currentMessages,
+            max_tokens: 500,
             stream: true,
           });
 
@@ -308,7 +398,7 @@ export async function POST(req: Request) {
           const stream = new ReadableStream({
             async start(controller) {
               try {
-                for await (const chunk of streamResponse) {
+                for await (const chunk of finalStream) {
                   const content = chunk.choices?.[0]?.delta?.content;
                   if (content) controller.enqueue(encoder.encode(content));
                 }
