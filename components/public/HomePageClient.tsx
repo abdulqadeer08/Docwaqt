@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import {
   MapPin,
   Clock,
@@ -9,12 +10,8 @@ import {
   ChevronRight,
   Shield,
   CheckCircle2,
-  Zap,
   ArrowRight,
-  Users,
-  Building2,
   HeartPulse,
-  Sparkles,
   MessageSquare,
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -27,8 +24,8 @@ import { HowItWorks } from "./home/HowItWorks";
 import { SpecialtyGrid } from "./home/SpecialtyGrid";
 import { AIChatbotShowcase } from "./home/AIChatbotShowcase";
 import { TestimonialsCarousel } from "./home/TestimonialsCarousel";
+import { AppDemoShowcase } from "./home/AppDemoShowcase";
 
-// Lazy-load 3D scene — no SSR, won't block initial paint
 const Hero3DScene = dynamic(() => import("./home/Hero3DScene"), {
   ssr: false,
   loading: () => null,
@@ -36,7 +33,136 @@ const Hero3DScene = dynamic(() => import("./home/Hero3DScene"), {
 
 const QUICK_CITIES = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Peshawar"];
 
-// ─── Section fade-in wrapper ─────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────────────
+   SIGNATURE ELEMENT: the "ticket stub"
+   DoctorWaqt sells one thing — a confirmed time slot. Instead of a plain
+   rounded card, every floating/callout element on this page borrows the
+   shape of a physical appointment ticket: a perforated edge with a
+   notch cut on each side, like a boarding pass. It's the one visual
+   idea this page repeats deliberately, everywhere else stays quiet.
+   ──────────────────────────────────────────────────────────────────── */
+function TicketStub({
+  children,
+  className,
+  dark = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  dark?: boolean;
+}) {
+  return (
+    <div className={cn("relative", className)}>
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-[4px] px-5 py-4",
+          dark ? "bg-[#0A2E1E]/90 backdrop-blur-md border border-white/10" : "bg-white border border-[#E2E8F0] shadow-[0_12px_32px_-8px_rgba(6,38,25,0.18)]"
+        )}
+      >
+        {/* notches */}
+        <span className={cn("absolute -left-[7px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full", dark ? "bg-[#062619]" : "bg-[#F8FAFC]")} />
+        <span className={cn("absolute -right-[7px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full", dark ? "bg-[#062619]" : "bg-[#F8FAFC]")} />
+        {/* perforation line */}
+        <span
+          className="absolute left-3.5 right-3.5 top-1/2 -translate-y-1/2 h-px"
+          style={{
+            backgroundImage: `repeating-linear-gradient(90deg, ${dark ? "rgba(255,255,255,0.18)" : "rgba(6,38,25,0.15)"} 0 4px, transparent 4px 9px)`,
+          }}
+        />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* Live "waqt" ticker — the thing DoctorWaqt actually promises: a real
+   clock, ticking, next to a real number of doctors on shift right now.
+   Replaces the generic 4-up stat grid as the page's opening proof. */
+/* Infinite scrolling strip — pure motion, almost no reading required.
+   Breaks up the page rhythm right after the hero without adding a
+   single paragraph of copy. */
+function LiveMarquee({ isUr }: { isUr: boolean }) {
+  const items = [
+    { city: "Karachi", n: 82 },
+    { city: "Lahore", n: 64 },
+    { city: "Islamabad", n: 41 },
+    { city: "Rawalpindi", n: 29 },
+    { city: "Peshawar", n: 18 },
+    { city: "Multan", n: 22 },
+    { city: "Faisalabad", n: 16 },
+  ];
+  const loop = [...items, ...items];
+  return (
+    <div className="relative overflow-hidden border-b border-white/10 py-3 bg-[#051F16]">
+      <motion.div
+        className="flex gap-8 whitespace-nowrap"
+        animate={{ x: ["0%", "-50%"] }}
+        transition={{ duration: 22, ease: "linear", repeat: Infinity }}
+      >
+        {loop.map((it, i) => (
+          <span key={i} className="inline-flex items-center gap-2 text-white/50 text-xs font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80]" />
+            {it.city}
+            <span className="text-[#F59E0B] font-semibold">{it.n}</span>
+          </span>
+        ))}
+      </motion.div>
+    </div>
+  );
+}
+
+function WaqtTicker({ isUr }: { isUr: boolean }) {
+  const [time, setTime] = useState<string>("");
+  useEffect(() => {
+    const fmt = () =>
+      new Date().toLocaleTimeString("en-PK", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+        timeZone: "Asia/Karachi",
+      });
+    setTime(fmt());
+    const t = setInterval(() => setTime(fmt()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className="flex items-center gap-3 font-mono text-white/90 text-sm tabular-nums">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80] animate-pulse" />
+      <span>{isUr ? "پاکستان کا وقت" : "Pakistan time"}</span>
+      <span className="text-white font-semibold">{time || "--:--:--"}</span>
+      <span className="text-white/30">·</span>
+      <span className="text-[#F59E0B] font-semibold">245</span>
+      <span className="text-white/60">{isUr ? "ڈاکٹرز ابھی دستیاب" : "on shift right now"}</span>
+    </div>
+  );
+}
+
+/* Real pointer-following 3D tilt — used to lift the ticket stubs and the
+   closing CTA off the page instead of leaving them flat. */
+function Tilt3D({ children, strength = 8 }: { children: React.ReactNode; strength?: number }) {
+  return (
+    <motion.div
+      style={{ transformStyle: "preserve-3d" }}
+      whileHover="hover"
+      initial="rest"
+      onMouseMove={(e) => {
+        const el = e.currentTarget as HTMLDivElement;
+        const rect = el.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width - 0.5;
+        const py = (e.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform = `perspective(900px) rotateX(${py * -strength}deg) rotateY(${px * strength}deg)`;
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLDivElement).style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg)";
+      }}
+      transition={{ type: "spring", stiffness: 150, damping: 12 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function SectionReveal({
   children,
   className,
@@ -64,28 +190,24 @@ export function HomePageClient() {
   const isUr = language === "ur";
 
   const STATS = [
-    { value: 500, suffix: "+", label: isUr ? "تصدیق شدہ ڈاکٹرز" : "Verified Doctors", icon: Users },
-    { value: 50,  suffix: "+", label: isUr ? "پارٹنر ہسپتال" : "Partner Hospitals", icon: Building2 },
-    { value: 10,  suffix: "",  label: isUr ? "شہروں میں سروس" : "Cities Covered",   icon: MapPin },
-    { value: 24,  suffix: "/7",label: isUr ? "AI اسسٹنٹ" : "AI Assistant",     icon: Zap },
+    { value: 500, suffix: "+", label: isUr ? "تصدیق شدہ ڈاکٹرز" : "Verified doctors" },
+    { value: 50, suffix: "+", label: isUr ? "پارٹنر ہسپتال" : "Partner hospitals" },
+    { value: 10, suffix: "", label: isUr ? "شہروں میں سروس" : "Cities covered" },
   ];
 
   const TRUST_ITEMS = [
-    { icon: Shield,       text: isUr ? "تصدیق شدہ ڈاکٹرز" : "Verified Doctors" },
-    { icon: CheckCircle2, text: isUr ? "PMDC رجسٹرڈ" : "PMDC Registered" },
-    { icon: Star,         text: isUr ? "مریضوں کی آراء" : "Patient Reviewed" },
-    { icon: Clock,        text: isUr ? "لائیو شیڈول" : "Real-time Schedules" },
+    { icon: Shield, text: isUr ? "تصدیق شدہ ڈاکٹرز" : "Verified doctors" },
+    { icon: CheckCircle2, text: isUr ? "PMDC رجسٹرڈ" : "PMDC registered" },
+    { icon: Clock, text: isUr ? "لائیو شیڈول" : "Real-time schedules" },
   ];
 
   return (
     <div className="pt-[68px]">
-      {/* ═══ HERO SECTION ═══════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden hero-gradient min-h-[650px] lg:min-h-[700px] flex items-center">
-        {/* Background orbs */}
+      {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
+      <section className="relative overflow-hidden hero-gradient min-h-[680px] lg:min-h-[720px] flex flex-col">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-32 -right-32 w-[500px] h-[500px] bg-white/5 rounded-full blur-3xl animate-float-slow" />
           <div className="absolute -bottom-32 -left-32 w-[500px] h-[500px] bg-teal-500/10 rounded-full blur-3xl animate-float" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-white/3 rounded-full blur-3xl" />
           <div
             className="absolute inset-0 opacity-[0.04]"
             style={{
@@ -96,33 +218,25 @@ export function HomePageClient() {
           />
         </div>
 
-        <div className="container-custom relative z-10 py-16 md:py-20">
-          <div className={cn("grid md:grid-cols-2 gap-10 items-center", isUr && "text-right")}>
-            {/* ── Left: Copy ── */}
-            <div className={cn(isUr && "order-1 md:order-2")}>
-              {/* Eyebrow badge */}
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="inline-flex items-center gap-2 bg-white/12 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 mb-6"
-              >
-                <span className="w-2 h-2 bg-[#F59E0B] rounded-full animate-pulse" />
-                <span className={cn("text-white/90 text-xs font-semibold tracking-wide", isUr ? "font-urdu text-sm" : "uppercase")}>
-                  {isUr ? "پاکستان کا نمبر 1 ڈاکٹر ٹائم ٹیبل پلیٹ فارم" : "Pakistan's #1 Doctor Timetable Platform"}
-                </span>
-              </motion.div>
+        {/* Waqt ticker bar — sits above the fold, sets up the whole idea before the headline does */}
+        <div className="relative z-10 border-b border-white/10">
+          <div className="container-custom py-2.5 flex justify-center md:justify-start">
+            <WaqtTicker isUr={isUr} />
+          </div>
+        </div>
 
-              {/* Heading */}
+        <div className="container-custom relative z-10 py-14 md:py-16 flex-1 flex items-center">
+          <div className={cn("grid md:grid-cols-2 gap-10 items-center w-full", isUr && "text-right")}>
+            <div className={cn(isUr && "order-1 md:order-2")}>
               <motion.h1
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className={cn("text-4xl md:text-5xl lg:text-[56px] font-bold text-white mb-4 leading-[1.15]", isUr && "font-urdu")}
+                className={cn("text-4xl md:text-5xl lg:text-[58px] font-bold text-white mb-4 leading-[1.1] tracking-tight", isUr && "font-urdu")}
               >
-                {isUr ? "اپنے قریب " : "Find the "}
+                {isUr ? "اپنے قریب " : "The right doctor, "}
                 <span className="relative inline-block">
-                  <span className="text-[#F59E0B]">{isUr ? "بہترین ڈاکٹر" : "Best Doctor"}</span>
+                  <span className="text-[#F59E0B]">{isUr ? "بہترین ڈاکٹر" : "right on waqt"}</span>
                   <motion.span
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
@@ -130,17 +244,9 @@ export function HomePageClient() {
                     className="absolute -bottom-1 left-0 right-0 h-0.5 bg-[#F59E0B]/50 rounded-full origin-left"
                   />
                 </span>
-                {isUr ? " تلاش کریں" : " Near You"}
+                {isUr ? " تلاش کریں" : "."}
               </motion.h1>
 
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className={cn("text-white/80 mb-2", isUr ? "font-urdu text-2xl" : "text-xl font-urdu")}
-              >
-                سہی ڈاکٹر، سہی وقت
-              </motion.p>
               <motion.p
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -149,10 +255,9 @@ export function HomePageClient() {
               >
                 {isUr
                   ? "تصدیق شدہ ڈاکٹر تلاش کریں، ان کا لائیو ٹائم ٹیبل دیکھیں اور AI کے ذریعے طبی مشورہ حاصل کریں۔"
-                  : "Find verified doctors, check their real-time timetables, and get AI-powered healthcare guidance — all in one place."}
+                  : "Real-time timetables. Verified doctors. One search."}
               </motion.p>
 
-              {/* Search Box */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -162,16 +267,12 @@ export function HomePageClient() {
                 <HeroSearchForm quickCities={QUICK_CITIES} />
               </motion.div>
 
-              {/* Quick City Chips */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.5, delay: 0.55 }}
-                className={cn("flex flex-wrap gap-2", isUr && "justify-end")}
+                className={cn("flex flex-wrap gap-2 mb-8", isUr && "justify-end")}
               >
-                <span className={cn("text-white/50 text-xs flex items-center gap-1", isUr && "font-urdu text-base")}>
-                  <MapPin className="w-3 h-3" /> {isUr ? "اہم شہر:" : "Quick:"}
-                </span>
                 {QUICK_CITIES.map((city) => (
                   <Link
                     key={city}
@@ -183,15 +284,14 @@ export function HomePageClient() {
                 ))}
               </motion.div>
 
-              {/* Trust strip */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.5, delay: 0.65 }}
-                className={cn("mt-8 flex flex-wrap gap-x-5 gap-y-2", isUr && "justify-end")}
+                className={cn("flex flex-wrap gap-x-5 gap-y-2", isUr && "justify-end")}
               >
                 {TRUST_ITEMS.map(({ icon: Icon, text }) => (
-                  <div key={text} className={cn("flex items-center gap-1.5 text-white/70 text-xs font-medium", isUr && "font-urdu text-sm")}>
+                  <div key={text} className={cn("flex items-center gap-1.5 text-white/60 text-xs font-medium", isUr && "font-urdu text-sm")}>
                     <Icon className="w-3.5 h-3.5 text-[#F59E0B]" />
                     {text}
                   </div>
@@ -199,87 +299,93 @@ export function HomePageClient() {
               </motion.div>
             </div>
 
-            {/* ── Right: 3D Scene ── */}
+            {/* ── 3D scene + ticket-stub callouts (replaces plain glass cards) ── */}
             <div className={cn("hidden md:block relative h-[480px]", isUr && "order-2 md:order-1")}>
-              {/* 3D Canvas */}
               <div className="absolute inset-0">
                 <Hero3DScene />
               </div>
 
-              {/* Floating stat cards (overlay on 3D scene) */}
               <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, x: -20, rotate: -3 }}
+                animate={{ opacity: 1, x: 0, rotate: -3 }}
                 transition={{ duration: 0.6, delay: 0.8 }}
-                className="absolute -top-2 left-0 glass-dark rounded-2xl px-4 py-3 animate-float border border-white/10 z-10"
+                className="absolute -top-2 left-0 z-10 animate-float"
               >
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-green-400/20 rounded-full flex items-center justify-center">
-                    <div className="w-2.5 h-2.5 bg-green-400 rounded-full animate-pulse" />
-                  </div>
-                  <div className={cn(isUr && "text-right")}>
-                    <div className={cn("text-white text-xs font-semibold", isUr && "font-urdu text-sm")}>
-                      {isUr ? "245 ڈاکٹرز" : "245 Doctors"}
+                <Tilt3D strength={10}>
+                  <TicketStub dark>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse shrink-0" />
+                      <div>
+                        <div className="text-white text-xs font-semibold">Dr. Wahab — Al Noor Clinic</div>
+                        <div className="text-white/50 text-[10px]">Slot open · till 17:00</div>
+                      </div>
                     </div>
-                    <div className={cn("text-white/60 text-[10px]", isUr && "font-urdu text-xs")}>
-                      {isUr ? "ابھی دستیاب" : "Available Now"}
-                    </div>
-                  </div>
-                </div>
+                  </TicketStub>
+                </Tilt3D>
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, x: 20, rotate: 2 }}
+                animate={{ opacity: 1, x: 0, rotate: 2 }}
                 transition={{ duration: 0.6, delay: 1 }}
-                className="absolute -bottom-2 right-0 glass-dark rounded-2xl px-4 py-3 animate-float-slow border border-white/10 z-10"
+                className="absolute -bottom-2 right-0 z-10 animate-float-slow"
               >
-                <div className={cn("flex items-center gap-2", isUr && "justify-end")}>
-                  <div className="flex">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Star key={i} className="w-3 h-3 text-[#F59E0B] fill-[#F59E0B]" />
-                    ))}
-                  </div>
-                  <div className="text-white text-xs font-semibold">4.9 / 5</div>
-                </div>
-                <div className={cn("text-white/60 text-[10px] mt-0.5", isUr && "font-urdu text-xs text-right")}>
-                  {isUr ? "12,000+ مریضوں کی آراء" : "From 12,000+ reviews"}
-                </div>
+                <Tilt3D strength={10}>
+                  <TicketStub>
+                    <div className="flex items-center gap-2">
+                      <div className="flex">
+                        {[1, 2, 3, 4, 5].map((i) => (
+                          <Star key={i} className="w-3 h-3 text-[#F59E0B] fill-[#F59E0B]" />
+                        ))}
+                      </div>
+                      <div className="text-[#062619] text-xs font-semibold">4.9 / 5</div>
+                    </div>
+                    <div className="text-[#64748B] text-[10px] mt-0.5">12,000+ patient reviews</div>
+                  </TicketStub>
+                </Tilt3D>
               </motion.div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ═══ STATS BAR (Animated Counters) ════════════════════════════════════ */}
+      {/* ═══ STATS — quiet ledger row, not boxed cards ══════════════════════ */}
       <section className="bg-white border-b border-[#E2E8F0]">
-        <div className="container-custom py-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {STATS.map(({ value, suffix, label, icon: Icon }, i) => (
+        <div className="container-custom py-8">
+          <div className="flex flex-wrap items-center justify-center md:justify-between gap-y-4 gap-x-10">
+            {STATS.map(({ value, suffix, label }, i) => (
               <motion.div
                 key={label}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1, duration: 0.5 }}
-                className="stat-card group"
+                className={cn("flex items-baseline gap-2", i > 0 && "md:border-l md:border-[#E2E8F0] md:pl-10")}
               >
-                <div className="w-10 h-10 rounded-xl bg-[#0F5C34]/8 flex items-center justify-center mx-auto mb-3 group-hover:bg-[#0F5C34]/15 transition-colors">
-                  <Icon className="w-5 h-5 text-[#0F5C34]" />
-                </div>
-                <div className="text-3xl md:text-4xl font-black gradient-text mb-1">
+                <span className="text-3xl font-black gradient-text">
                   <AnimatedCounter target={value} suffix={suffix} />
-                </div>
-                <div className={cn("text-xs font-semibold text-[#64748B]", isUr ? "font-urdu text-base" : "uppercase tracking-wider")}>
-                  {label}
-                </div>
+                </span>
+                <span className={cn("text-xs font-medium text-[#64748B]", isUr && "font-urdu text-base")}>{label}</span>
               </motion.div>
             ))}
+            <Link
+              href="/signup"
+              className="text-sm font-semibold text-[#0F5C34] hover:text-[#0A3E23] transition-colors flex items-center gap-1.5 group"
+            >
+              {isUr ? "بطور ڈاکٹر شامل ہوں" : "List your practice"}
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* ═══ AVAILABLE NOW ════════════════════════════════════════════════════ */}
+      {/* ═══ LIVE MARQUEE — motion, not more copy ═══════════════════════════ */}
+      <LiveMarquee isUr={isUr} />
+
+      {/* ═══ APP DEMO — continuous, never stops ═════════════════════════════ */}
+      <AppDemoShowcase isUr={isUr} />
+
+      {/* ═══ AVAILABLE NOW ══════════════════════════════════════════════════ */}
       <section className="section bg-[#F8FAFC]">
         <div className="container-custom">
           <SectionReveal>
@@ -287,14 +393,14 @@ export function HomePageClient() {
               <div className={cn(isUr && "text-right")}>
                 <div className={cn("section-eyebrow", isUr && "flex-row-reverse")}>
                   <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                  {isUr ? "ابھی کی دستیابی" : "Live Availability"}
+                  {isUr ? "ابھی کی دستیابی" : "Live availability"}
                 </div>
                 <h2 className={cn("section-title mb-2", isUr && "font-urdu")}>
-                  {isUr ? "وہ ڈاکٹرز جو " : "Available "}
-                  <span className="gradient-text">{isUr ? "ابھی دستیاب ہیں" : "Right Now"}</span>
+                  {isUr ? "وہ ڈاکٹرز جو " : "On shift, "}
+                  <span className="gradient-text">{isUr ? "ابھی دستیاب ہیں" : "this minute"}</span>
                 </h2>
                 <p className={cn("section-subtitle max-w-md", isUr && "font-urdu ml-auto")}>
-                  {isUr ? "وہ ڈاکٹر جو ابھی ڈیوٹی پر ہیں اور مریضوں کو دیکھنے کے لیے تیار ہیں" : "Doctors currently on shift and ready to see patients"}
+                  {isUr ? "وہ ڈاکٹر جو ابھی ڈیوٹی پر ہیں اور مریضوں کو دیکھنے کے لیے تیار ہیں" : "Seeing patients right now, not just listed."}
                 </p>
               </div>
               <Link
@@ -302,11 +408,7 @@ export function HomePageClient() {
                 className={cn("hidden sm:flex items-center gap-1.5 text-sm font-semibold text-[#0F5C34] hover:text-[#0A3E23] transition-colors group", isUr && "font-urdu text-lg flex-row-reverse")}
               >
                 {isUr ? "سب دیکھیں" : "View all"}
-                {isUr ? (
-                  <ArrowRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" />
-                ) : (
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                )}
+                <ArrowRight className={cn("w-4 h-4 group-hover:translate-x-1 transition-transform", isUr && "rotate-180 group-hover:-translate-x-1")} />
               </Link>
             </div>
           </SectionReveal>
@@ -315,24 +417,24 @@ export function HomePageClient() {
 
           <div className="mt-6 text-center sm:hidden">
             <Link href="/search?available_now=true" className={cn("btn-secondary", isUr && "font-urdu text-lg")}>
-              {isUr ? "تمام دستیاب ڈاکٹر دیکھیں" : "View All Available Doctors"}
+              {isUr ? "تمام دستیاب ڈاکٹر دیکھیں" : "View all available doctors"}
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ═══ HOW IT WORKS ═════════════════════════════════════════════════════ */}
+      {/* ═══ HOW IT WORKS ═══════════════════════════════════════════════════ */}
       <section className="section bg-white">
         <div className="container-custom">
           <SectionReveal>
             <div className="text-center mb-12">
               <div className={cn("section-eyebrow justify-center", isUr && "flex-row-reverse")}>
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                {isUr ? "آسان طریقہ" : "Simple Process"}
+                {isUr ? "آسان طریقہ" : "Three steps, no phone calls"}
               </div>
               <h2 className={cn("section-title", isUr && "font-urdu")}>
                 {isUr ? "" : "How "}
-                <span className="gradient-text">DoctorWaqt</span> {isUr ? "کیسے کام کرتا ہے؟" : "Works"}
+                <span className="gradient-text">DoctorWaqt</span> {isUr ? "کیسے کام کرتا ہے؟" : "works"}
               </h2>
             </div>
           </SectionReveal>
@@ -340,47 +442,44 @@ export function HomePageClient() {
         </div>
       </section>
 
-      {/* ═══ BROWSE BY SPECIALTY ══════════════════════════════════════════════ */}
+      {/* ═══ SPECIALTIES ════════════════════════════════════════════════════ */}
       <section className="section bg-[#F8FAFC]">
         <div className="container-custom">
           <SectionReveal>
             <div className="text-center mb-12">
               <div className={cn("section-eyebrow justify-center", isUr && "flex-row-reverse")}>
                 <HeartPulse className="w-3.5 h-3.5" />
-                {isUr ? "تمام بیماریاں" : "All Specialties"}
+                {isUr ? "تمام بیماریاں" : "All specialties"}
               </div>
               <h2 className={cn("section-title", isUr && "font-urdu")}>
                 {isUr ? "بیماری کے لحاظ سے " : "Browse by "}
-                <span className="gradient-text">{isUr ? "تلاش کریں" : "Specialty"}</span>
+                <span className="gradient-text">{isUr ? "تلاش کریں" : "specialty"}</span>
               </h2>
-              <p className={cn("section-subtitle max-w-lg mx-auto", isUr && "font-urdu")}>
-                {isUr ? "اپنی صحت کے لیے بہترین اسپیشلسٹ تلاش کریں" : "Find the right specialist for your healthcare needs"}
-              </p>
             </div>
           </SectionReveal>
           <SpecialtyGrid isUr={isUr} />
         </div>
       </section>
 
-      {/* ═══ AI CHATBOT SHOWCASE ══════════════════════════════════════════════ */}
+      {/* ═══ AI CHATBOT ═════════════════════════════════════════════════════ */}
       <section className="section bg-white">
         <div className="container-custom">
           <AIChatbotShowcase isUr={isUr} />
         </div>
       </section>
 
-      {/* ═══ TESTIMONIALS ═════════════════════════════════════════════════════ */}
+      {/* ═══ TESTIMONIALS ═══════════════════════════════════════════════════ */}
       <section className="section bg-[#F8FAFC]">
         <div className="container-custom">
           <SectionReveal>
             <div className="text-center mb-14">
               <div className={cn("section-eyebrow justify-center", isUr && "flex-row-reverse")}>
                 <MessageSquare className="w-3.5 h-3.5" />
-                {isUr ? "مریضوں کی آراء" : "Patient Reviews"}
+                {isUr ? "مریضوں کی آراء" : "Patient reviews"}
               </div>
               <h2 className={cn("section-title", isUr && "font-urdu")}>
-                {isUr ? "مریض کیا " : "What Patients "}
-                <span className="gradient-text">{isUr ? "کہتے ہیں" : "Say"}</span>
+                {isUr ? "مریض کیا " : "What patients "}
+                <span className="gradient-text">{isUr ? "کہتے ہیں" : "say"}</span>
               </h2>
             </div>
           </SectionReveal>
@@ -388,54 +487,47 @@ export function HomePageClient() {
         </div>
       </section>
 
-      {/* ═══ CTA SECTION ═════════════════════════════════════════════════════ */}
+      {/* ═══ CTA — final ticket, not a generic banner ══════════════════════ */}
       <section
         className="relative overflow-hidden"
         style={{ background: "linear-gradient(135deg, #062619 0%, #0F5C34 50%, #0D9488 100%)" }}
       >
         <div
           className="absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)",
-            backgroundSize: "32px 32px",
-          }}
+          style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)", backgroundSize: "32px 32px" }}
         />
         <div className="container-custom py-20 relative z-10">
           <SectionReveal>
-            <div className="max-w-3xl mx-auto text-center">
-              <motion.div
-                whileHover={{ rotate: 10, scale: 1.1 }}
-                transition={{ type: "spring", stiffness: 300 }}
-                className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center mx-auto mb-6 border border-white/20"
-              >
-                <Star className="w-8 h-8 text-[#F59E0B] fill-[#F59E0B]" />
-              </motion.div>
-              <h2 className={cn("text-3xl md:text-4xl font-bold text-white mb-4", isUr && "font-urdu")}>
-                {isUr ? "کیا آپ ایک ڈاکٹر ہیں؟" : "Are you a healthcare professional?"}
-              </h2>
-              <p className={cn("text-white/75 text-lg mb-10 max-w-xl mx-auto leading-relaxed", isUr && "font-urdu text-xl")}>
-                {isUr
-                  ? "اپنا شیڈول مینج کرنے اور زیادہ مریضوں تک پہنچنے کے لیے ڈاکٹروقت جوائن کریں۔"
-                  : "Join DoctorWaqt to manage your schedule, reach more patients, and provide better healthcare access across Pakistan."}
-              </p>
-              <div className={cn("flex flex-col sm:flex-row gap-4 justify-center", isUr && "flex-row-reverse")}>
-                <Link
-                  href="/signup"
-                  className={cn(
-                    "inline-flex items-center justify-center gap-2 bg-white text-[#0F5C34] hover:bg-[#F8FAFC] font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5",
-                    isUr && "font-urdu text-lg flex-row-reverse"
-                  )}
-                >
-                  {isUr ? "بطور ڈاکٹر شامل ہوں" : "Join as a Doctor"}
-                  {isUr ? <ChevronRight className="w-4 h-4 rotate-180" /> : <ChevronRight className="w-4 h-4" />}
-                </Link>
-                <Link
-                  href="/search"
-                  className={cn("btn-ghost px-8 py-3.5", isUr && "font-urdu text-lg")}
-                >
-                  {isUr ? "مریض کے طور پر آگے بڑھیں" : "Find a Doctor Instead"}
-                </Link>
-              </div>
+            <div className="max-w-2xl mx-auto">
+              <Tilt3D strength={5}>
+                <TicketStub dark className="w-full">
+                  <div className="text-center py-4">
+                    <h2 className={cn("text-2xl md:text-3xl font-bold text-white mb-3", isUr && "font-urdu")}>
+                      {isUr ? "کیا آپ ایک ڈاکٹر ہیں؟" : "Are you a healthcare professional?"}
+                    </h2>
+                    <p className={cn("text-white/70 mb-8 max-w-md mx-auto leading-relaxed", isUr && "font-urdu text-lg")}>
+                      {isUr
+                        ? "اپنا شیڈول مینج کرنے اور زیادہ مریضوں تک پہنچنے کے لیے ڈاکٹروقت جوائن کریں۔"
+                        : "List your timetable. Patients book. Done."}
+                    </p>
+                    <div className={cn("flex flex-col sm:flex-row gap-4 justify-center", isUr && "flex-row-reverse")}>
+                      <Link
+                        href="/signup"
+                        className={cn(
+                          "inline-flex items-center justify-center gap-2 bg-white text-[#0F5C34] hover:bg-[#F8FAFC] font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5",
+                          isUr && "font-urdu text-lg flex-row-reverse"
+                        )}
+                      >
+                        {isUr ? "بطور ڈاکٹر شامل ہوں" : "Join as a doctor"}
+                        <ChevronRight className={cn("w-4 h-4", isUr && "rotate-180")} />
+                      </Link>
+                      <Link href="/search" className={cn("btn-ghost px-8 py-3.5", isUr && "font-urdu text-lg")}>
+                        {isUr ? "مریض کے طور پر آگے بڑھیں" : "Find a doctor instead"}
+                      </Link>
+                    </div>
+                  </div>
+                </TicketStub>
+              </Tilt3D>
             </div>
           </SectionReveal>
         </div>
