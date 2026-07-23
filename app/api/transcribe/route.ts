@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
     
     const result = await model.generateContent([
       "Please transcribe the following audio exactly as spoken. If it's Roman Urdu, transcribe as Roman Urdu. If it's Urdu, transcribe as Urdu. Do not add any extra conversational text or translation. Just return the pure transcribed text.",

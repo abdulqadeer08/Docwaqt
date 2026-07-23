@@ -24,7 +24,6 @@ import { HowItWorks } from "./home/HowItWorks";
 import { SpecialtyGrid } from "./home/SpecialtyGrid";
 import { AIChatbotShowcase } from "./home/AIChatbotShowcase";
 import { TestimonialsCarousel } from "./home/TestimonialsCarousel";
-import { AppDemoShowcase } from "./home/AppDemoShowcase";
 
 const Hero3DScene = dynamic(() => import("./home/Hero3DScene"), {
   ssr: false,
@@ -381,9 +380,6 @@ export function HomePageClient() {
 
       {/* ═══ LIVE MARQUEE — motion, not more copy ═══════════════════════════ */}
       <LiveMarquee isUr={isUr} />
-
-      {/* ═══ APP DEMO — continuous, never stops ═════════════════════════════ */}
-      <AppDemoShowcase isUr={isUr} />
 
       {/* ═══ AVAILABLE NOW ══════════════════════════════════════════════════ */}
       <section className="section bg-[#F8FAFC]">

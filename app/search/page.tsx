@@ -58,6 +58,15 @@ export default async function SearchPage({ searchParams }: Props) {
 
   const hasFilters = !!(q || city || specialty || available_now);
 
+  if (hasFilters) {
+    supabase.from("platform_activity").insert([{
+      activity_type: "search",
+      metadata: { q, city, specialty, available_now }
+    }]).then(({ error }) => {
+      if (error) console.error("Tracking Error:", error);
+    });
+  }
+
   return (
     <SearchPageClient
       doctors={doctors || []}

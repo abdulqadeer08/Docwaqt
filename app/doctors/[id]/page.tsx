@@ -8,6 +8,7 @@ import { ShareDoctorButton } from "@/components/public/ShareDoctorButton";
 import { CopyPhoneButton } from "@/components/public/CopyPhoneButton";
 import { DAY_NAMES, type DayOfWeek } from "@/types";
 import type { Metadata, ResolvingMetadata } from "next";
+import { ProfileTracker } from "@/components/dashboard/ProfileTracker";
 
 type Props = {
   params: { id: string };
@@ -282,6 +283,7 @@ export default async function DoctorProfilePage({ params }: Props) {
 
         </div>
       </div>
+      <ProfileTracker doctorId={doctor.id} />
     </div>
   );
 }

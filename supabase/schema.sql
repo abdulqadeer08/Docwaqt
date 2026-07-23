@@ -325,3 +325,32 @@ CREATE OR REPLACE TRIGGER trigger_update_avg_rating
   FOR EACH ROW
   WHEN (NEW.is_approved = true)
   EXECUTE FUNCTION update_doctor_avg_rating();
+
+-- ─────────────────────────────────────────────────────────────
+-- Step 7: Analytics Tracking Tables
+-- ─────────────────────────────────────────────────────────────
+
+CREATE TABLE profile_views (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  doctor_id UUID NOT NULL REFERENCES doctors(id) ON DELETE CASCADE,
+  viewer_ip TEXT,
+  viewed_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE platform_activity (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  activity_type VARCHAR(50) NOT NULL, -- e.g., 'search', 'chatbot'
+  metadata JSONB,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- RLS for Analytics
+ALTER TABLE profile_views ENABLE ROW LEVEL SECURITY;
+ALTER TABLE platform_activity ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public inserts for profile_views" ON profile_views FOR INSERT TO public WITH CHECK (true);
+CREATE POLICY "Allow read for admins profile_views" ON profile_views FOR SELECT TO authenticated USING (true);
+
+CREATE POLICY "Allow public inserts for platform_activity" ON platform_activity FOR INSERT TO public WITH CHECK (true);
+CREATE POLICY "Allow read for admins platform_activity" ON platform_activity FOR SELECT TO authenticated USING (true);
+
