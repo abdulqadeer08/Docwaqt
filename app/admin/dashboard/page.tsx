@@ -411,27 +411,27 @@ export default async function AdminDashboardPage() {
       <div className={`grid grid-cols-1 ${isSuperAdmin ? "lg:grid-cols-2" : "lg:grid-cols-2"} gap-6 animate-fade-in-up animation-delay-400 mt-6`}>
 
         {/* ── Admin: Recent Doctors | Doctor: Today's Timeline ── */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-6 md:p-8 shadow-xl shadow-emerald-500/30 flex flex-col group" style={{ boxShadow: "0 20px 40px -10px rgba(16, 185, 129, 0.4)" }}>
-          <div className="absolute top-0 left-0 -mt-16 -ml-16 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none transition-transform duration-700 group-hover:scale-150" />
+        <div className="relative overflow-hidden bg-white border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col group">
+          <div className="absolute top-0 left-0 -mt-16 -ml-16 w-64 h-64 bg-emerald-50 rounded-full blur-3xl pointer-events-none transition-transform duration-700 group-hover:scale-150" />
           
           {isSuperAdmin ? (
             <div className="relative z-10 flex flex-col h-full">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h2 className="text-xl font-bold text-white tracking-tight">Recently Added Doctors</h2>
-                  <p className="text-sm text-emerald-100 mt-1 font-medium">The newest members on DoctorWaqt</p>
+                  <h2 className="text-xl font-bold text-gray-900 tracking-tight">Recently Added Doctors</h2>
+                  <p className="text-sm text-gray-500 mt-1 font-medium">The newest members on DoctorWaqt</p>
                 </div>
                 <a
                   href="/admin/doctors"
-                  className="text-xs font-bold text-emerald-900 bg-white px-4 py-2 rounded-xl hover:bg-emerald-50 transition-colors shadow-sm"
+                  className="text-xs font-bold text-emerald-700 bg-emerald-50 px-4 py-2 rounded-xl hover:bg-emerald-100 transition-colors shadow-sm"
                 >
                   View all →
                 </a>
               </div>
               {stats.latestDoctors.length === 0 ? (
-                <div className="text-center py-12 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 mt-auto mb-auto">
-                  <p className="text-white/70 text-sm font-medium">No doctors available yet</p>
-                  <a href="/admin/doctors/new" className="bg-white text-emerald-700 px-4 py-2 rounded-xl text-sm mt-4 inline-flex shadow-sm font-bold">
+                <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100 mt-auto mb-auto">
+                  <p className="text-gray-500 text-sm font-medium">No doctors available yet</p>
+                  <a href="/admin/doctors/new" className="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm mt-4 inline-flex shadow-sm font-bold hover:bg-emerald-700 transition-colors">
                     Add First Doctor
                   </a>
                 </div>
@@ -440,30 +440,30 @@ export default async function AdminDashboardPage() {
                   {stats.latestDoctors.map((doctor: any) => (
                     <div
                       key={doctor.id}
-                      className="flex items-center justify-between p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 hover:-translate-y-0.5 transition-all duration-200"
+                      className="flex items-center justify-between p-4 rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-emerald-600 text-lg font-bold flex-shrink-0 shadow-sm">
+                        <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-lg font-bold flex-shrink-0 shadow-sm">
                           {doctor.full_name.charAt(0)}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-white">{doctor.full_name}</p>
-                          <p className="text-xs font-medium text-emerald-100 mt-0.5">{doctor.specialty}</p>
+                          <p className="text-sm font-bold text-gray-900">{doctor.full_name}</p>
+                          <p className="text-xs font-medium text-gray-500 mt-0.5">{doctor.specialty}</p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-2">
                         {doctor.is_verified ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-900 bg-emerald-400 px-2 py-0.5 rounded-full shadow-sm">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full shadow-sm">
                             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
                             VERIFIED
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-400 px-2 py-0.5 rounded-full shadow-sm">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full shadow-sm">
                             PENDING
                           </span>
                         )}
-                        <span className="text-xs text-white font-bold bg-white/20 px-2 py-0.5 rounded-md flex items-center gap-1">
-                          <svg className="w-3 h-3 text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
+                        <span className="text-xs text-gray-700 font-bold bg-gray-100 px-2 py-0.5 rounded-md flex items-center gap-1">
+                          <svg className="w-3 h-3 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
                           {doctor.avg_rating}
                         </span>
                       </div>
@@ -477,28 +477,28 @@ export default async function AdminDashboardPage() {
               {/* Doctor's Today Schedule Timeline */}
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h2 className="text-xl font-bold text-white tracking-tight">Today's Schedule</h2>
-                  <p className="text-sm text-emerald-100 mt-1 font-medium">Your shifts for {DAYS[todayIndex]}</p>
+                  <h2 className="text-xl font-bold text-gray-900 tracking-tight">Today's Schedule</h2>
+                  <p className="text-sm text-gray-500 mt-1 font-medium">Your shifts for {DAYS[todayIndex]}</p>
                 </div>
                 <a
                   href="/admin/schedules"
-                  className="text-xs font-bold text-emerald-900 bg-white px-4 py-2 rounded-xl hover:bg-emerald-50 transition-colors shadow-sm"
+                  className="text-xs font-bold text-emerald-700 bg-emerald-50 px-4 py-2 rounded-xl hover:bg-emerald-100 transition-colors shadow-sm"
                 >
                   Manage →
                 </a>
               </div>
 
               {stats.todaySchedules.length === 0 ? (
-                <div className="text-center py-12 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 mt-auto mb-auto">
-                  <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-4">
+                <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100 mt-auto mb-auto">
+                  <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center mx-auto mb-4">
                     <span className="text-2xl">☕</span>
                   </div>
-                  <p className="text-white font-bold mb-1">No shifts today</p>
-                  <p className="text-emerald-100 text-sm">Enjoy your day off!</p>
+                  <p className="text-gray-900 font-bold mb-1">No shifts today</p>
+                  <p className="text-gray-500 text-sm">Enjoy your day off!</p>
                 </div>
               ) : (
                 <div className="relative pl-4 space-y-6 flex-1 py-2 overflow-y-auto max-h-[300px] no-scrollbar">
-                  <div className="absolute top-4 bottom-4 left-[11px] w-0.5 bg-white/30 rounded-full" />
+                  <div className="absolute top-4 bottom-4 left-[11px] w-0.5 bg-gray-200 rounded-full" />
                   {stats.todaySchedules.map((schedule: any, idx: number) => {
                     const isLive = currentHourMin >= schedule.start_time && currentHourMin <= schedule.end_time;
                     const isPast = currentHourMin > schedule.end_time;
@@ -506,24 +506,24 @@ export default async function AdminDashboardPage() {
                     return (
                       <div key={schedule.id} className="relative pl-6">
                         {/* Timeline Node */}
-                        <div className={`absolute left-0 top-1.5 w-6 h-6 -translate-x-1/2 rounded-full border-4 border-emerald-500 flex items-center justify-center ${isLive ? 'bg-amber-400' : isPast ? 'bg-white/50' : 'bg-white'}`}>
+                        <div className={`absolute left-0 top-1.5 w-6 h-6 -translate-x-1/2 rounded-full border-4 border-emerald-100 flex items-center justify-center ${isLive ? 'bg-amber-400' : isPast ? 'bg-gray-200' : 'bg-emerald-500'}`}>
                           {isLive && <span className="absolute w-full h-full rounded-full bg-amber-400 animate-ping opacity-75" />}
                         </div>
                         
-                        <div className={`p-4 rounded-2xl border transition-all ${isLive ? 'border-amber-400 bg-amber-400/20 backdrop-blur-md shadow-sm' : 'border-white/20 bg-white/10 backdrop-blur-md'}`}>
+                        <div className={`p-4 rounded-2xl border transition-all ${isLive ? 'border-amber-200 bg-amber-50 shadow-sm' : 'border-gray-100 bg-white shadow-sm hover:shadow-md'}`}>
                           <div className="flex items-start justify-between mb-1">
-                            <h4 className="font-bold text-sm text-white">
+                            <h4 className="font-bold text-sm text-gray-900">
                               {schedule.start_time.slice(0,5)} - {schedule.end_time.slice(0,5)}
                             </h4>
                             {isLive && (
-                              <span className="text-[10px] font-bold text-amber-900 bg-amber-400 px-2 py-0.5 rounded-full animate-pulse shadow-sm">
+                              <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full animate-pulse shadow-sm border border-amber-200">
                                 LIVE NOW
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-emerald-50 font-medium mb-2">{schedule.clinic_name}</p>
+                          <p className="text-xs text-gray-500 font-medium mb-2">{schedule.clinic_name}</p>
                           <div className="flex gap-2 mt-2">
-                            <span className="text-[10px] font-semibold text-white bg-white/20 px-2 py-1 rounded-md">
+                            <span className="text-[10px] font-semibold text-gray-600 bg-gray-100 px-2 py-1 rounded-md border border-gray-200">
                               {schedule.slot_type}
                             </span>
                           </div>
@@ -538,35 +538,36 @@ export default async function AdminDashboardPage() {
         </div>
 
         {/* ── Reviews (Pending for Super Admin, All for Doctor) ── */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-amber-500 to-orange-500 rounded-3xl p-6 md:p-8 shadow-xl shadow-amber-500/30 flex flex-col group" style={{ boxShadow: "0 20px 40px -10px rgba(245, 158, 11, 0.4)" }}>
-          <div className="absolute -bottom-16 -right-16 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none transition-transform duration-700 group-hover:scale-150" />
+        <div className="relative overflow-hidden bg-white/70 backdrop-blur-xl border border-white/60 rounded-[2rem] p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col group">
+          <div className="absolute -bottom-16 -right-16 w-72 h-72 bg-amber-200/40 rounded-full blur-[80px] pointer-events-none transition-transform duration-1000 group-hover:scale-150 group-hover:bg-amber-300/40" />
+          <div className="absolute -top-16 -left-16 w-48 h-48 bg-orange-100/40 rounded-full blur-[60px] pointer-events-none" />
           <div className="relative z-10 flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-xl font-bold text-white tracking-tight">
+              <h2 className="text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-gray-900 via-gray-800 to-gray-500 tracking-tight">
                 {isSuperAdmin ? "Reviews requiring attention" : "Recent Reviews"}
               </h2>
-              <p className="text-sm text-amber-100 mt-1 font-medium">
+              <p className="text-sm text-gray-500 mt-1 font-medium">
                 {isSuperAdmin ? "Approve or reject patient feedback" : "What patients are saying about you"}
               </p>
             </div>
             <a
               href="/admin/reviews"
-              className="text-xs font-bold text-amber-900 bg-white px-4 py-2 rounded-xl hover:bg-amber-50 transition-colors flex-shrink-0 shadow-sm"
+              className="text-xs font-bold text-amber-700 bg-amber-50 px-4 py-2 rounded-xl hover:bg-amber-100 transition-colors flex-shrink-0 shadow-sm"
             >
               View all →
             </a>
           </div>
           {stats.pendingReviews.length === 0 ? (
-            <div className="text-center py-12 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 relative z-10 mt-auto mb-auto">
-              <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-4 shadow-sm">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100 relative z-10 mt-auto mb-auto">
+              <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center mx-auto mb-4 shadow-sm">
+                <svg className="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <p className="text-white font-bold mb-1">
+              <p className="text-gray-900 font-bold mb-1">
                 {isSuperAdmin ? "You're all caught up! 🎉" : "No reviews yet."}
               </p>
-              <p className="text-amber-100 text-sm">
+              <p className="text-gray-500 text-sm">
                 {isSuperAdmin ? "No pending reviews await your approval." : "Waiting for patients to leave a review."}
               </p>
             </div>
@@ -578,15 +579,16 @@ export default async function AdminDashboardPage() {
                 return (
                   <div
                     key={review.id}
-                    className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 hover:-translate-y-0.5 transition-all duration-200"
+                    className="relative p-5 rounded-[1.5rem] bg-white/80 backdrop-blur-sm border border-white/60 shadow-[0_4px_15px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgb(251,191,36,0.1)] hover:-translate-y-1 transition-all duration-300 overflow-hidden group/review"
                   >
+                    <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-amber-300 to-amber-500 scale-y-0 group-hover/review:scale-y-100 transition-transform duration-300 origin-center rounded-r-full" />
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
-                        <p className="text-sm font-bold text-white">
+                        <p className="text-sm font-bold text-gray-900">
                           {isSuperAdmin ? (review.doctor as any)?.full_name ?? "Unknown Doctor" : (review.is_approved ? "Approved Review" : "Pending Approval")}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
-                          <div className="flex text-amber-200 text-sm">
+                          <div className="flex text-amber-400 text-sm">
                             {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}
                           </div>
                         </div>
@@ -594,14 +596,14 @@ export default async function AdminDashboardPage() {
                       {isSuperAdmin && (
                         <a
                           href="/admin/reviews"
-                          className="text-[10px] font-bold text-amber-900 bg-white px-3 py-1.5 rounded-full hover:bg-amber-50 transition-colors shadow-sm"
+                          className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-3 py-1.5 rounded-full hover:bg-amber-100 transition-colors shadow-sm"
                         >
                           REVIEW NOW
                         </a>
                       )}
                     </div>
                     {review.comment && (
-                      <p className="text-sm text-white/90 leading-relaxed bg-black/10 p-3 rounded-xl border border-white/10 mt-2">
+                      <p className="text-sm text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100 mt-2">
                         "{review.comment}"
                       </p>
                     )}
@@ -609,7 +611,7 @@ export default async function AdminDashboardPage() {
                     {aiTags.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-3">
                         {aiTags.map(tag => (
-                          <span key={tag} className="text-[10px] font-bold text-white bg-white/20 border border-white/30 px-2 py-1 rounded-md flex items-center gap-1">
+                          <span key={tag} className="text-[10px] font-bold text-gray-700 bg-gray-100 border border-gray-200 px-2 py-1 rounded-md flex items-center gap-1">
                             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
                             {tag}
                           </span>

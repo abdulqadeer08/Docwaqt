@@ -16,8 +16,11 @@ const notoUrdu = Noto_Nastaliq_Urdu({
 import { Navbar } from "@/components/shared/Navbar";
 import { Footer } from "@/components/shared/Footer";
 import { AuthProvider } from "@/components/shared/AuthProvider";
-import { AIChatbot } from "@/components/public/AIChatbot";
 import { Toaster } from "sonner";
+import dynamic from "next/dynamic";
+
+// Dynamically import the heavy chatbot component so it doesn't block initial page load
+const AIChatbot = dynamic(() => import("@/components/public/AIChatbot").then(mod => mod.AIChatbot), { ssr: false });
 
 export const metadata: Metadata = {
   title: {
@@ -74,6 +77,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${plusJakartaSans.variable} ${notoUrdu.variable}`}>
+      <head>
+        <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
+      </head>
       <body className="antialiased bg-[#F8FAFC] font-sans">
         <AuthProvider>
           <Navbar />

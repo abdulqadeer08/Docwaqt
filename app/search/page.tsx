@@ -53,8 +53,13 @@ export default async function SearchPage({ searchParams }: Props) {
       .gte("doctor_schedules.end_time", currentTime);
   }
 
-  const { data: doctors, error } = await query as any;
-  const { data: citiesList } = await supabase.from("cities").select("name_en").order("name_en");
+  const [doctorsResult, citiesResult] = await Promise.all([
+    query as any,
+    supabase.from("cities").select("name_en").order("name_en")
+  ]);
+
+  const { data: doctors, error } = doctorsResult;
+  const { data: citiesList } = citiesResult;
 
   const hasFilters = !!(q || city || specialty || available_now);
 
