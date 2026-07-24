@@ -95,11 +95,11 @@ function WaqtTicker({ isUr }: { isUr: boolean }) {
   }, []);
 
   return (
-    <div className="flex items-center gap-3 font-mono text-white/90 text-sm tabular-nums">
+    <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 md:gap-3 font-mono text-white/90 text-xs md:text-sm tabular-nums">
       <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80] animate-pulse" />
       <span>{isUr ? "پاکستان کا وقت" : "Pakistan time"}</span>
       <span className="text-white font-semibold">{time || "--:--:--"}</span>
-      <span className="text-white/30">·</span>
+      <span className="text-white/30 hidden sm:inline">·</span>
       <span className="text-[#F59E0B] font-semibold">245</span>
       <span className="text-white/60">{isUr ? "ڈاکٹرز ابھی دستیاب" : "on shift right now"}</span>
     </div>
@@ -194,13 +194,13 @@ export function HomePageClient({ initialLiveDoctors = [] }: { initialLiveDoctors
         </div>
 
         <div className="container-custom relative z-10 py-14 md:py-16 flex-1 flex items-center">
-          <div className={cn("grid md:grid-cols-2 gap-10 items-center w-full", isUr && "text-right")}>
-            <div className={cn(isUr && "order-1 md:order-2")}>
+          <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-10 items-center w-full", isUr && "text-right")}>
+            <div className={cn("order-2 md:order-none z-20", isUr && "md:order-2")}>
               <motion.h1
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className={cn("text-4xl md:text-5xl lg:text-[58px] font-bold text-white mb-4 leading-[1.1] tracking-tight", isUr && "font-urdu")}
+                className={cn("text-3xl sm:text-4xl md:text-5xl lg:text-[58px] font-bold text-white mb-4 leading-[1.1] tracking-tight", isUr && "font-urdu")}
               >
                 {isUr ? "اپنے قریب " : "The right doctor, "}
                 <span className="relative inline-block">
@@ -268,7 +268,7 @@ export function HomePageClient({ initialLiveDoctors = [] }: { initialLiveDoctors
             </div>
 
             {/* ── 3D scene + ticket-stub callouts (replaces plain glass cards) ── */}
-            <div className={cn("hidden md:block relative h-[480px]", isUr && "order-2 md:order-1")}>
+            <div className={cn("relative h-[320px] md:h-[480px] w-full order-1 md:order-none z-10", isUr && "md:order-1")}>
               <div className="absolute inset-0">
                 <Hero3DScene />
               </div>
@@ -277,7 +277,7 @@ export function HomePageClient({ initialLiveDoctors = [] }: { initialLiveDoctors
                 initial={{ opacity: 0, x: -20, rotate: -3 }}
                 animate={{ opacity: 1, x: 0, rotate: -3 }}
                 transition={{ duration: 0.6, delay: 0.8 }}
-                className="absolute -top-2 left-0 z-10 animate-float"
+                className="absolute top-2 left-0 md:-top-2 md:-left-4 z-10 animate-float"
               >
                 <Tilt3D strength={10}>
                   <TicketStub dark>
@@ -296,7 +296,7 @@ export function HomePageClient({ initialLiveDoctors = [] }: { initialLiveDoctors
                 initial={{ opacity: 0, x: 20, rotate: 2 }}
                 animate={{ opacity: 1, x: 0, rotate: 2 }}
                 transition={{ duration: 0.6, delay: 1 }}
-                className="absolute -bottom-2 right-0 z-10 animate-float-slow"
+                className="absolute bottom-2 right-0 md:-bottom-2 md:-right-4 z-10 animate-float-slow"
               >
                 <Tilt3D strength={10}>
                   <TicketStub>
