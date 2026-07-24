@@ -188,9 +188,9 @@ export function SearchPageClient({
 
                     {/* Info */}
                     <div className={cn("flex-1 min-w-0", isUr && "text-right")}>
-                      <div className={cn("flex items-start justify-between gap-2 mb-1", isUr && "flex-row-reverse")}>
-                        <h3 className={cn("font-bold text-[#0F172A] group-hover:text-[#0F5C34] transition-colors truncate text-base flex items-center gap-1.5", isUr && "flex-row-reverse")}>
-                          {doc.full_name}
+                      <div className={cn("flex flex-wrap items-start justify-between gap-2 mb-1", isUr && "flex-row-reverse")}>
+                        <h3 className={cn("font-bold text-[#0F172A] group-hover:text-[#0F5C34] transition-colors text-base flex flex-wrap items-center gap-1.5", isUr && "flex-row-reverse")}>
+                          <span className="truncate">{doc.full_name}</span>
                           {doc.is_verified && (
                             <svg className="w-4 h-4 text-blue-500 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
                               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
