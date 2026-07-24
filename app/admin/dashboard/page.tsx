@@ -146,7 +146,7 @@ async function getDashboardStats(session: any) {
       .gte("viewed_at", sevenDaysAgo.toISOString());
 
     const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const doctorActivityData = [];
+    const doctorActivityData: any[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
