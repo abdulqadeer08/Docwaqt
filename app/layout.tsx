@@ -18,6 +18,7 @@ import { Footer } from "@/components/shared/Footer";
 import { AuthProvider } from "@/components/shared/AuthProvider";
 import { Toaster } from "sonner";
 import dynamic from "next/dynamic";
+import NextTopLoader from 'nextjs-toploader';
 
 // Dynamically import the heavy chatbot component so it doesn't block initial page load
 const AIChatbot = dynamic(() => import("@/components/public/AIChatbot").then(mod => mod.AIChatbot), { ssr: false });
@@ -81,6 +82,7 @@ export default function RootLayout({
         <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
       </head>
       <body className="antialiased bg-[#F8FAFC] font-sans">
+        <NextTopLoader color="#10b981" showSpinner={false} height={3} shadow="0 0 10px #10b981,0 0 5px #10b981" />
         <AuthProvider>
           <Navbar />
           <main className="min-h-[calc(100vh-64px)]">{children}</main>

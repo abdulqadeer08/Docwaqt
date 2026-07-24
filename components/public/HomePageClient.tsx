@@ -20,10 +20,11 @@ import { HeroSearchForm } from "@/components/public/HeroSearchForm";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cn } from "@/lib/utils";
 import { AnimatedCounter } from "./home/AnimatedCounter";
-import { HowItWorks } from "./home/HowItWorks";
-import { SpecialtyGrid } from "./home/SpecialtyGrid";
-import { AIChatbotShowcase } from "./home/AIChatbotShowcase";
-import { TestimonialsCarousel } from "./home/TestimonialsCarousel";
+
+const HowItWorks = dynamic(() => import("./home/HowItWorks").then(mod => mod.HowItWorks));
+const SpecialtyGrid = dynamic(() => import("./home/SpecialtyGrid").then(mod => mod.SpecialtyGrid));
+const AIChatbotShowcase = dynamic(() => import("./home/AIChatbotShowcase").then(mod => mod.AIChatbotShowcase));
+const TestimonialsCarousel = dynamic(() => import("./home/TestimonialsCarousel").then(mod => mod.TestimonialsCarousel));
 
 const Hero3DScene = dynamic(() => import("./home/Hero3DScene"), {
   ssr: false,
@@ -76,38 +77,6 @@ function TicketStub({
 /* Live "waqt" ticker — the thing DoctorWaqt actually promises: a real
    clock, ticking, next to a real number of doctors on shift right now.
    Replaces the generic 4-up stat grid as the page's opening proof. */
-/* Infinite scrolling strip — pure motion, almost no reading required.
-   Breaks up the page rhythm right after the hero without adding a
-   single paragraph of copy. */
-function LiveMarquee({ isUr }: { isUr: boolean }) {
-  const items = [
-    { city: "Karachi", n: 82 },
-    { city: "Lahore", n: 64 },
-    { city: "Islamabad", n: 41 },
-    { city: "Rawalpindi", n: 29 },
-    { city: "Peshawar", n: 18 },
-    { city: "Multan", n: 22 },
-    { city: "Faisalabad", n: 16 },
-  ];
-  const loop = [...items, ...items];
-  return (
-    <div className="relative overflow-hidden border-b border-white/10 py-3 bg-[#051F16]">
-      <motion.div
-        className="flex gap-8 whitespace-nowrap"
-        animate={{ x: ["0%", "-50%"] }}
-        transition={{ duration: 22, ease: "linear", repeat: Infinity }}
-      >
-        {loop.map((it, i) => (
-          <span key={i} className="inline-flex items-center gap-2 text-white/50 text-xs font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80]" />
-            {it.city}
-            <span className="text-[#F59E0B] font-semibold">{it.n}</span>
-          </span>
-        ))}
-      </motion.div>
-    </div>
-  );
-}
 
 function WaqtTicker({ isUr }: { isUr: boolean }) {
   const [time, setTime] = useState<string>("");
@@ -184,7 +153,7 @@ function SectionReveal({
   );
 }
 
-export function HomePageClient() {
+export function HomePageClient({ initialLiveDoctors = [] }: { initialLiveDoctors?: any[] }) {
   const { language } = useAuthStore();
   const isUr = language === "ur";
 
@@ -378,8 +347,6 @@ export function HomePageClient() {
         </div>
       </section>
 
-      {/* ═══ LIVE MARQUEE — motion, not more copy ═══════════════════════════ */}
-      <LiveMarquee isUr={isUr} />
 
       {/* ═══ AVAILABLE NOW ══════════════════════════════════════════════════ */}
       <section className="section bg-[#F8FAFC]">
@@ -409,7 +376,7 @@ export function HomePageClient() {
             </div>
           </SectionReveal>
 
-          <LiveDoctors />
+          <LiveDoctors initialData={initialLiveDoctors} />
 
           <div className="mt-6 text-center sm:hidden">
             <Link href="/search?available_now=true" className={cn("btn-secondary", isUr && "font-urdu text-lg")}>

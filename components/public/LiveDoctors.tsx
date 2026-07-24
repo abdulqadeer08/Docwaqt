@@ -6,11 +6,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { Clock, MapPin } from "lucide-react";
 
-export function LiveDoctors() {
-  const [doctors, setDoctors] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+export function LiveDoctors({ initialData = [] }: { initialData?: any[] }) {
+  const [doctors, setDoctors] = useState<any[]>(initialData);
+  // If we have initialData, we are not loading. Otherwise, we start loading.
+  const [loading, setLoading] = useState(initialData.length === 0);
 
   useEffect(() => {
+    // We already have fresh data from SSR, so we only need to fetch again
+    // if a minute has passed. Let's just start the interval.
     async function fetchLiveDoctors() {
       const supabase = createClient();
       const now = new Date();
@@ -44,10 +47,9 @@ export function LiveDoctors() {
         // Filter out any where doctor relationship is missing
         setDoctors(data.filter(s => s.doctor));
       }
-      setLoading(false);
     }
     
-    fetchLiveDoctors();
+    // Only fetch again on interval, because initial data is provided via SSR
     const interval = setInterval(fetchLiveDoctors, 60000); // refresh every minute
     return () => clearInterval(interval);
   }, []);

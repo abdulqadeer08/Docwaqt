@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
+  { href: "/",          label: "Home",        labelUr: "ہوم" },
   { href: "/search",    label: "Find Doctor", labelUr: "ڈاکٹر تلاش کریں" },
   { href: "/about",     label: "About Us",    labelUr: "ہمارے بارے میں" },
 ];
