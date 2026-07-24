@@ -403,7 +403,7 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
         <div className="w-full relative z-10">
-          {isSuperAdmin ? <AdminAnalyticsChart data={stats.chartData} /> : <DoctorAnalyticsChart data={stats.chartData} />}
+          {isSuperAdmin ? <AdminAnalyticsChart data={stats.chartData as any} /> : <DoctorAnalyticsChart data={stats.chartData as any} />}
         </div>
       </div>
 
