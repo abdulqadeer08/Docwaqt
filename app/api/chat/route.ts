@@ -234,8 +234,8 @@ export async function POST(req: Request) {
           apiKey: process.env.OPENROUTER_API_KEY,
           baseURL: "https://openrouter.ai/api/v1",
         }),
-        // Gemini 1.5 Flash — fast, accurate, cheap
-        model: "google/gemini-1.5-flash",
+        // Gemini 2.5 Flash — fast, accurate, cheap
+        model: "google/gemini-2.5-flash",
       },
       {
         name: "OpenRouter-Gemini-Flash-Lite",
@@ -243,8 +243,8 @@ export async function POST(req: Request) {
           apiKey: process.env.OPENROUTER_API_KEY,
           baseURL: "https://openrouter.ai/api/v1",
         }),
-        // Fallback: Gemini 1.5 Flash 8B — even cheaper
-        model: "google/gemini-1.5-flash-8b",
+        // Fallback: Gemini 2.5 Flash Lite — even cheaper
+        model: "google/gemini-2.5-flash-lite",
       },
     ];
 
