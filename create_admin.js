@@ -22,8 +22,13 @@ const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
 });
 
 async function createAdmin() {
-  const email = 'test_admin@docwaqt.com';
-  const password = 'password123';
+  const email = env['ADMIN_EMAIL'];
+  const password = env['ADMIN_PASSWORD'];
+
+  if (!email || !password) {
+    console.error("Please provide ADMIN_EMAIL and ADMIN_PASSWORD in .env.local");
+    return;
+  }
 
   // 1. Create user
   const { data: user, error: createError } = await supabase.auth.admin.createUser({
