@@ -5,6 +5,9 @@ import OpenAI from "openai";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
 
+export const maxDuration = 60; // Vercel function timeout fix
+
+
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // ─── Database Helpers ──────────────────────────────────────────────────────────
