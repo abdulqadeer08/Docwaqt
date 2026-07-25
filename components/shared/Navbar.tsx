@@ -46,6 +46,7 @@ export function Navbar() {
   };
 
   const handleLogout = async () => {
+    setIsMobileOpen(false); // Close menu instantly on mobile
     const supabase = createClient();
     await supabase.auth.signOut();
     clearSession();
@@ -74,7 +75,7 @@ export function Navbar() {
               {pathname !== "/" && (
                 <button
                   onClick={() => router.back()}
-                  className="hidden md:flex p-2.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-300 hover:scale-105"
+                  className="flex p-2 lg:p-2.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-300 hover:scale-105"
                   aria-label="Go back"
                 >
                   <ArrowLeft className="w-5 h-5" />
@@ -256,6 +257,7 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  onClick={() => setIsMobileOpen(false)}
                   className={cn(
                     "flex items-center px-4 py-3.5 text-base font-bold rounded-2xl transition-colors",
                     isActive(link.href)
@@ -275,6 +277,7 @@ export function Navbar() {
                   {session.role && (
                     <Link
                       href="/admin/dashboard"
+                      onClick={() => setIsMobileOpen(false)}
                       className="flex justify-center items-center gap-2 px-4 py-3.5 w-full text-base font-bold rounded-2xl text-emerald-400 bg-emerald-400/10 hover:bg-emerald-400/20 transition-colors"
                     >
                       <User className="w-5 h-5" />
@@ -292,6 +295,7 @@ export function Navbar() {
               ) : (
                 <Link
                   href="/login"
+                  onClick={() => setIsMobileOpen(false)}
                   className="flex justify-center items-center gap-2 py-3.5 px-4 w-full rounded-2xl text-base font-bold text-[#0A1A12] bg-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.2)] transition-all"
                 >
                   <LogIn className="w-5 h-5" />
