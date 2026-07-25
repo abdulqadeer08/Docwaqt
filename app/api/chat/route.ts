@@ -208,14 +208,14 @@ export async function POST(req: Request) {
             if (url.startsWith("data:application/pdf")) {
               try { 
                 const pdfModule = await import("pdf-parse");
-                const pdf = pdfModule.default || pdfModule;
+                const pdf = (pdfModule as any).default || pdfModule;
                 const data = await pdf(Buffer.from(url.split(",")[1], "base64")); 
                 newContent.push({ type: "text", text: `[PDF]\n${data.text.slice(0, 2000)}` }); 
               } catch (e) { console.error("PDF error:", e); }
             } else if (url.startsWith("data:application/vnd.openxmlformats") || url.startsWith("data:application/msword")) {
               try { 
                 const mammothModule = await import("mammoth");
-                const mammoth = mammothModule.default || mammothModule;
+                const mammoth = (mammothModule as any).default || mammothModule;
                 const data = await mammoth.extractRawText({ buffer: Buffer.from(url.split(",")[1], "base64") }); 
                 newContent.push({ type: "text", text: `[Document]\n${data.value.slice(0, 2000)}` }); 
               } catch (e) { console.error("Doc error:", e); }
