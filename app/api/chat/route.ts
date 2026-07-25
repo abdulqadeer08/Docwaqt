@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import OpenAI from "openai";
-// @ts-expect-error - pdf-parse types don't correctly support default export
-import pdf from "pdf-parse";
-import mammoth from "mammoth";
 
 export const maxDuration = 60; // Vercel function timeout fix
 
@@ -209,9 +206,19 @@ export async function POST(req: Request) {
           if (c.type === "image_url") {
             const url = c.image_url?.url || "";
             if (url.startsWith("data:application/pdf")) {
-              try { const data = await pdf(Buffer.from(url.split(",")[1], "base64")); newContent.push({ type: "text", text: `[PDF]\n${data.text.slice(0, 2000)}` }); } catch {}
+              try { 
+                const pdfModule = await import("pdf-parse");
+                const pdf = pdfModule.default || pdfModule;
+                const data = await pdf(Buffer.from(url.split(",")[1], "base64")); 
+                newContent.push({ type: "text", text: `[PDF]\n${data.text.slice(0, 2000)}` }); 
+              } catch (e) { console.error("PDF error:", e); }
             } else if (url.startsWith("data:application/vnd.openxmlformats") || url.startsWith("data:application/msword")) {
-              try { const data = await mammoth.extractRawText({ buffer: Buffer.from(url.split(",")[1], "base64") }); newContent.push({ type: "text", text: `[Document]\n${data.value.slice(0, 2000)}` }); } catch {}
+              try { 
+                const mammothModule = await import("mammoth");
+                const mammoth = mammothModule.default || mammothModule;
+                const data = await mammoth.extractRawText({ buffer: Buffer.from(url.split(",")[1], "base64") }); 
+                newContent.push({ type: "text", text: `[Document]\n${data.value.slice(0, 2000)}` }); 
+              } catch (e) { console.error("Doc error:", e); }
             } else if (url.startsWith("data:text/plain")) {
               newContent.push({ type: "text", text: `[Text]\n${Buffer.from(url.split(",")[1], "base64").toString("utf-8").slice(0, 2000)}` });
             } else {
