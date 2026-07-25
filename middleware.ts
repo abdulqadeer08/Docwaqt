@@ -39,17 +39,11 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // ── Optimize Session Check ──────────────────────────────────────────────────
-  // For /admin routes, we MUST use getUser() for security (makes a network request).
-  // For other routes (like /login), getSession() is much faster as it just decodes the cookie.
-  let user = null;
-  if (pathname.startsWith("/admin")) {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
-  } else {
-    const { data } = await supabase.auth.getSession();
-    user = data.session?.user ?? null;
-  }
+  // ── Session Check ───────────────────────────────────────────────────────────
+  // Always use getUser() in middleware for security and to prevent infinite redirect loops
+  // between getSession (which just checks cookies) and getUser (which validates).
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
 
   // ── Protect /admin/* routes ───────────────────────────────────────────────
   if (pathname.startsWith("/admin")) {
