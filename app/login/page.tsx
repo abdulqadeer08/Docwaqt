@@ -4,55 +4,102 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Shield, CheckCircle2, Star } from "lucide-react";
+import {
+  Eye, EyeOff, Mail, Lock, ArrowRight, Shield, CheckCircle2, Star,
+  User, Stethoscope, FileText, MapPin, MessageSquare
+} from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cn } from "@/lib/utils";
 
-// ── Inner form ────────────────────────────────────────────────────────────────
-function LoginForm() {
+// ── Auth Forms (Login & Signup Toggle) ────────────────────────────────────────────────
+function AuthForms() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") || "/";
+  const initialTab = searchParams.get("tab") === "signup" ? "signup" : "login";
+  
   const { language } = useAuthStore();
   const isUr = language === "ur";
 
-  const [email,        setEmail]        = useState("");
-  const [password,     setPassword]     = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading,      setLoading]      = useState(false);
-  const [error,        setError]        = useState<string | null>(null);
-  const [successMsg,   setSuccessMsg]   = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"login" | "signup">(initialTab);
+
+  // -- Login State --
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  
+  // -- Signup State --
+  const [signupName, setSignupName] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupSpecialty, setSignupSpecialty] = useState("");
+  const [signupPmdc, setSignupPmdc] = useState("");
+  const [signupCityId, setSignupCityId] = useState("");
+  const [signupMessage, setSignupMessage] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [signupConfirm, setSignupConfirm] = useState("");
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showSignupConfirm, setShowSignupConfirm] = useState(false);
+  const [signupLoading, setSignupLoading] = useState(false);
+  const [signupError, setSignupError] = useState<string | null>(null);
+  
+  const [cities, setCities] = useState<{ id: string; name_en: string }[]>([]);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    const fetchCities = async () => {
+      const supabase = createClient();
+      const { data } = await supabase.from("cities").select("id, name_en").order("name_en");
+      if (data) setCities(data);
+    };
+    fetchCities();
+
     const msg = searchParams.get("message");
     if (msg === "signup_success") {
       setSuccessMsg(isUr ? "اکاؤنٹ کامیابی سے بن گیا! اب آپ سائن ان کر سکتے ہیں۔" : "Account created successfully! You can now sign in.");
+      setActiveTab("login");
     } else if (msg === "doctor_pending") {
       setSuccessMsg(isUr ? "آپ کا اکاؤنٹ بن گیا ہے اور منظوری کے لیے زیر التوا ہے۔ ایڈمن کی منظوری کے بعد آپ سائن ان کر سکتے ہیں۔" : "Your account has been created and is pending approval. You can sign in once an admin approves it.");
+      setActiveTab("login");
     }
   }, [searchParams, isUr]);
 
+  // Password strength
+  const getPasswordStrength = (pass: string) => {
+    if (pass.length === 0) return { score: 0, label: "", color: "" };
+    if (pass.length < 6) return { score: 1, label: "Too short", color: "bg-red-500" };
+    if (pass.length < 8) return { score: 2, label: "Weak", color: "bg-orange-500" };
+    if (/[A-Z]/.test(pass) && /[0-9]/.test(pass) && pass.length >= 8)
+      return { score: 4, label: "Strong", color: "bg-emerald-500" };
+    return { score: 3, label: "Fair", color: "bg-yellow-500" };
+  };
+
+  const strength = getPasswordStrength(signupPassword);
+  const passwordsMatch = signupConfirm.length > 0 && signupPassword === signupConfirm;
+  const passwordsMismatch = signupConfirm.length > 0 && signupPassword !== signupConfirm;
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
+    setLoginError(null);
+    setLoginLoading(true);
 
     try {
       const supabase = createClient();
       const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+        email: loginEmail.trim(),
+        password: loginPassword,
       });
 
       if (authError) {
         if (authError.message.includes("Invalid login credentials")) {
-          setError(isUr ? "ای میل یا پاس ورڈ غلط ہے۔ براہ کرم دوبارہ کوشش کریں۔" : "Invalid email or password. Please try again.");
+          setLoginError(isUr ? "ای میل یا پاس ورڈ غلط ہے۔ براہ کرم دوبارہ کوشش کریں۔" : "Invalid email or password. Please try again.");
         } else if (authError.message.includes("Email not confirmed")) {
-          setError(isUr ? "براہ کرم پہلے اپنا ای میل کنفرم کریں۔ اپنا ان باکس چیک کریں۔" : "Please confirm your email address first. Check your inbox.");
+          setLoginError(isUr ? "براہ کرم پہلے اپنا ای میل کنفرم کریں۔ اپنا ان باکس چیک کریں۔" : "Please confirm your email address first. Check your inbox.");
         } else {
-          setError(authError.message);
+          setLoginError(authError.message);
         }
-        setLoading(false);
+        setLoginLoading(false);
         return;
       }
 
@@ -71,129 +118,298 @@ function LoginForm() {
         }
       }
     } catch {
-      setError(isUr ? "کچھ غلط ہو گیا۔ براہ کرم اپنا انٹرنیٹ کنکشن چیک کریں۔" : "Something went wrong. Please check your internet connection.");
-      setLoading(false);
+      setLoginError(isUr ? "کچھ غلط ہو گیا۔ براہ کرم اپنا انٹرنیٹ کنکشن چیک کریں۔" : "Something went wrong. Please check your internet connection.");
+      setLoginLoading(false);
+    }
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignupError(null);
+
+    if (!signupName.trim()) return setSignupError("Please enter your full name.");
+    if (signupPassword.length < 6) return setSignupError("Password must be at least 6 characters.");
+    if (signupPassword !== signupConfirm) return setSignupError("Passwords do not match.");
+    if (!signupSpecialty.trim() || !signupPmdc.trim() || !signupCityId) {
+      return setSignupError("All doctor information is required.");
+    }
+
+    setSignupLoading(true);
+    try {
+      const res = await fetch("/api/auth/doctor-signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: signupEmail.trim(),
+          password: signupPassword,
+          full_name: signupName.trim(),
+          specialty: signupSpecialty.trim(),
+          pmdc_number: signupPmdc.trim(),
+          city_id: signupCityId,
+          request_message: signupMessage.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSignupError(data.error || "Something went wrong.");
+        setSignupLoading(false);
+        return;
+      }
+      
+      // Clear signup form and switch to login with success message
+      setSignupName(""); setSignupEmail(""); setSignupPassword(""); setSignupConfirm("");
+      setSignupSpecialty(""); setSignupPmdc(""); setSignupCityId(""); setSignupMessage("");
+      
+      router.push("/login?message=doctor_pending");
+      setActiveTab("login");
+      setSuccessMsg(isUr ? "آپ کا اکاؤنٹ بن گیا ہے اور منظوری کے لیے زیر التوا ہے۔" : "Account created and pending approval.");
+      setSignupLoading(false);
+    } catch {
+      setSignupError("Something went wrong. Please check your internet connection.");
+      setSignupLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleLogin} className={cn("space-y-5", isUr && "direction-rtl")}>
+    <div className={cn("w-full", isUr && "direction-rtl")}>
+      
+      <div className={cn("mb-6 text-center lg:text-left", isUr && "lg:text-right")}>
+        <h1 className={cn("text-2xl sm:text-3xl font-bold text-[#0F172A] mb-1.5", isUr && "font-urdu")}>
+          {activeTab === "login" 
+            ? (isUr ? "خوش آمدید!" : "Welcome back!") 
+            : (isUr ? "اکاؤنٹ بنائیں" : "Create Account")}
+        </h1>
+        <p className={cn("text-[#64748B] text-sm", isUr && "font-urdu text-base")}>
+          {activeTab === "login" 
+            ? (isUr ? "اپنے اکاؤنٹ میں سائن ان کریں" : "Sign in to access your account")
+            : (isUr ? "ڈاکٹر کے طور پر رجسٹر کریں" : "Register as a Doctor")}
+        </p>
+      </div>
+
+      {/* Toggle */}
+      <div className="flex bg-[#F1F5F9] p-1.5 rounded-xl mb-6 gap-1 relative z-10">
+        <button
+          onClick={() => { setActiveTab("login"); setSuccessMsg(null); }}
+          className={cn(
+            "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-300 relative",
+            activeTab === "login"
+              ? "bg-white text-[#0F5C34] shadow-sm border border-[#E2E8F0]"
+              : "text-[#64748B] hover:text-[#334155] hover:bg-black/5"
+          )}
+        >
+          {isUr ? "لاگ ان" : "Login"}
+        </button>
+        <button
+          onClick={() => { setActiveTab("signup"); setSuccessMsg(null); }}
+          className={cn(
+            "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-300 relative",
+            activeTab === "signup"
+              ? "bg-white text-[#0F5C34] shadow-sm border border-[#E2E8F0]"
+              : "text-[#64748B] hover:text-[#334155] hover:bg-black/5"
+          )}
+        >
+          {isUr ? "نیا اکاؤنٹ بنائیں" : "Sign Up"}
+        </button>
+      </div>
+
       {/* Success alert */}
-      {successMsg && (
-        <div className={cn("flex items-start gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3.5 text-sm animate-slide-up", isUr && "font-urdu text-base")}>
+      {successMsg && activeTab === "login" && (
+        <div className={cn("flex items-start gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3.5 text-sm mb-5 animate-slide-up", isUr && "font-urdu text-base")}>
           <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5" />
           <span>{successMsg}</span>
         </div>
       )}
 
-      {/* Error alert */}
-      {error && (
-        <div className={cn("flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3.5 text-sm animate-slide-up", isUr && "font-urdu text-base")}>
-          <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-          </svg>
-          <span>{error}</span>
-        </div>
+      {/* ===================== LOGIN FORM ===================== */}
+      {activeTab === "login" && (
+        <form onSubmit={handleLogin} className="space-y-5 animate-fade-in">
+          
+          {loginError && (
+            <div className={cn("flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3.5 text-sm animate-slide-up", isUr && "font-urdu text-base")}>
+              <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+              <span>{loginError}</span>
+            </div>
+          )}
+
+          <div className={cn(isUr && "text-right")}>
+            <label className={cn("block text-sm font-semibold text-[#334155] mb-2", isUr && "font-urdu text-base")}>
+              {isUr ? "ای میل ایڈریس" : "Email Address"}
+            </label>
+            <div className="relative">
+              <Mail className={cn("absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-[#94A3B8]", isUr ? "right-3.5" : "left-3.5")} />
+              <input
+                type="email" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder={isUr ? "آپ کا ای میل" : "you@email.com"}
+                className={cn("input-base", isUr ? "pr-10 pl-4 text-right direction-ltr" : "pl-10")}
+                disabled={loginLoading}
+              />
+            </div>
+          </div>
+
+          <div className={cn(isUr && "text-right")}>
+            <div className={cn("flex items-center justify-between mb-2", isUr && "flex-row-reverse")}>
+              <label className={cn("block text-sm font-semibold text-[#334155]", isUr && "font-urdu text-base")}>
+                {isUr ? "پاس ورڈ" : "Password"}
+              </label>
+              <Link href="/forgot-password" className={cn("text-xs font-semibold text-[#0F5C34] hover:text-[#0A3E23] transition-colors", isUr && "font-urdu text-sm")}>
+                {isUr ? "پاس ورڈ بھول گئے؟" : "Forgot password?"}
+              </Link>
+            </div>
+            <div className="relative">
+              <Lock className={cn("absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-[#94A3B8]", isUr ? "right-3.5" : "left-3.5")} />
+              <input
+                type={showLoginPassword ? "text" : "password"} required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder={isUr ? "اپنا پاس ورڈ درج کریں" : "Enter your password"}
+                className={cn("input-base", isUr ? "pr-10 pl-11 text-right font-urdu" : "pl-10 pr-11")}
+                disabled={loginLoading}
+              />
+              <button
+                type="button" onClick={() => setShowLoginPassword(!showLoginPassword)}
+                className={cn("absolute top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#64748B] transition-colors", isUr ? "left-3" : "right-3")}
+              >
+                {showLoginPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" disabled={loginLoading} className={cn("btn-primary w-full py-3.5 text-base flex justify-center items-center gap-2", isUr && "font-urdu text-xl flex-row-reverse")}>
+            {loginLoading ? (
+              <>
+                <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                {isUr ? "سائن ان ہو رہا ہے..." : "Signing in..."}
+              </>
+            ) : (
+              <>
+                {isUr ? "سائن ان کریں" : "Sign In"}
+                {isUr ? <ArrowRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" /> : <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
+              </>
+            )}
+          </button>
+        </form>
       )}
 
-      {/* Email */}
-      <div className={cn(isUr && "text-right")}>
-        <label htmlFor="email" className={cn("block text-sm font-semibold text-[#334155] mb-2", isUr && "font-urdu text-base")}>
-          {isUr ? "ای میل ایڈریس" : "Email Address"}
-        </label>
-        <div className="relative">
-          <Mail className={cn("absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-[#94A3B8]", isUr ? "right-3.5" : "left-3.5")} />
-          <input
-            id="email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={isUr ? "آپ کا ای میل" : "you@email.com"}
-            className={cn("input-base", isUr ? "pr-10 pl-4 text-right direction-ltr" : "pl-10")}
-            disabled={loading}
-          />
-        </div>
-      </div>
+      {/* ===================== SIGNUP FORM ===================== */}
+      {activeTab === "signup" && (
+        <form onSubmit={handleSignup} className="space-y-4 animate-fade-in">
+          
+          {signupError && (
+            <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3.5 text-sm">
+              <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+              {signupError}
+            </div>
+          )}
 
-      {/* Password */}
-      <div className={cn(isUr && "text-right")}>
-        <div className={cn("flex items-center justify-between mb-2", isUr && "flex-row-reverse")}>
-          <label htmlFor="password" className={cn("block text-sm font-semibold text-[#334155]", isUr && "font-urdu text-base")}>
-            {isUr ? "پاس ورڈ" : "Password"}
-          </label>
-          <Link
-            href="/forgot-password"
-            className={cn("text-xs font-semibold text-[#0F5C34] hover:text-[#0A3E23] transition-colors", isUr && "font-urdu text-sm")}
-          >
-            {isUr ? "پاس ورڈ بھول گئے؟" : "Forgot password?"}
-          </Link>
-        </div>
-        <div className="relative">
-          <Lock className={cn("absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-[#94A3B8]", isUr ? "right-3.5" : "left-3.5")} />
-          <input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={isUr ? "اپنا پاس ورڈ درج کریں" : "Enter your password"}
-            className={cn("input-base", isUr ? "pr-10 pl-11 text-right font-urdu" : "pl-10 pr-11")}
-            disabled={loading}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className={cn("absolute top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#64748B] transition-colors", isUr ? "left-3" : "right-3")}
-          >
-            {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+          <div>
+            <label className="block text-sm font-semibold text-[#334155] mb-1.5">Full Name</label>
+            <div className="relative">
+              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+              <input type="text" required value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Dr. Ahmed Ali" className="input-base pl-10" disabled={signupLoading} />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#334155] mb-1.5">Email Address</label>
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+              <input type="email" required value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} placeholder="you@email.com" className="input-base pl-10" disabled={signupLoading} />
+            </div>
+          </div>
+
+          {/* Doctor-specific fields */}
+          <div className="space-y-4 py-4 px-4 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+            <p className="text-xs font-semibold text-[#0F5C34] uppercase tracking-wider">Doctor Information</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-semibold text-[#334155] mb-1.5">Specialty <span className="text-red-500">*</span></label>
+                <div className="relative">
+                  <Stethoscope className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+                  <input type="text" required value={signupSpecialty} onChange={(e) => setSignupSpecialty(e.target.value)} placeholder="Cardiologist" className="input-base pl-9 text-xs" disabled={signupLoading} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-[#334155] mb-1.5">PMDC No. <span className="text-red-500">*</span></label>
+                <div className="relative">
+                  <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+                  <input type="text" required value={signupPmdc} onChange={(e) => setSignupPmdc(e.target.value)} placeholder="12345-S" className="input-base pl-9 text-xs" disabled={signupLoading} />
+                </div>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-[#334155] mb-1.5">City <span className="text-red-500">*</span></label>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+                <select value={signupCityId} onChange={(e) => setSignupCityId(e.target.value)} required className="input-base pl-9 appearance-none bg-white" disabled={signupLoading}>
+                  <option value="">— Select City —</option>
+                  {cities.map((c) => <option key={c.id} value={c.id}>{c.name_en}</option>)}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-[#334155] mb-1.5">Message for Admin <span className="text-[#94A3B8] font-normal">(Optional)</span></label>
+              <div className="relative">
+                <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-[#94A3B8]" />
+                <textarea rows={2} value={signupMessage} onChange={(e) => setSignupMessage(e.target.value)} placeholder="Briefly describe your experience or clinic..." className="input-base pl-9 resize-none" disabled={signupLoading} />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#334155] mb-1.5">Password</label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+              <input type={showSignupPassword ? "text" : "password"} required value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} placeholder="At least 6 characters" className="input-base pl-10 pr-11" disabled={signupLoading} />
+              <button type="button" onClick={() => setShowSignupPassword(!showSignupPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#64748B] transition-colors">
+                {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {signupPassword.length > 0 && (
+              <div className="mt-2">
+                <div className="flex gap-1 mb-1">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${i <= strength.score ? strength.color : "bg-[#E2E8F0]"}`} />
+                  ))}
+                </div>
+                <p className={`text-xs font-medium ${strength.score <= 1 ? "text-red-500" : strength.score <= 2 ? "text-orange-500" : strength.score <= 3 ? "text-yellow-600" : "text-emerald-600"}`}>
+                  {strength.label}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#334155] mb-1.5">Confirm Password</label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+              <input type={showSignupConfirm ? "text" : "password"} required value={signupConfirm} onChange={(e) => setSignupConfirm(e.target.value)} placeholder="Type password again" className={`input-base pl-10 pr-11 ${passwordsMismatch ? "border-red-300 focus:border-red-400 focus:ring-red-100" : passwordsMatch ? "border-emerald-300 focus:border-emerald-400 focus:ring-emerald-100" : ""}`} disabled={signupLoading} />
+              <button type="button" onClick={() => setShowSignupConfirm(!showSignupConfirm)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#64748B] transition-colors">
+                {showSignupConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+              {passwordsMatch && <CheckCircle2 className="absolute right-9 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />}
+            </div>
+            {passwordsMismatch && <p className="mt-1 text-xs text-red-500">Passwords don't match</p>}
+          </div>
+
+          <button type="submit" disabled={signupLoading} className="btn-primary w-full py-3.5 text-base mt-2 flex justify-center items-center gap-2">
+            {signupLoading ? (
+              <>
+                <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                Creating account...
+              </>
+            ) : (
+              <>
+                Create Account
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
-        </div>
-      </div>
+        </form>
+      )}
 
-      {/* Submit */}
-      <button
-        id="login-submit-btn"
-        type="submit"
-        disabled={loading}
-        className={cn("btn-primary w-full py-3.5 text-base flex justify-center items-center gap-2", isUr && "font-urdu text-xl flex-row-reverse")}
-      >
-        {loading ? (
-          <>
-            <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-            {isUr ? "سائن ان ہو رہا ہے..." : "Signing in..."}
-          </>
-        ) : (
-          <>
-            {isUr ? "سائن ان کریں" : "Sign In"}
-            {isUr ? <ArrowRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" /> : <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
-          </>
-        )}
-      </button>
-
-      {/* Divider */}
-      <div className="divider">
-        <span className={cn("text-xs font-semibold text-[#94A3B8] tracking-wider", isUr ? "font-urdu text-sm" : "uppercase")}>
-          {isUr ? "یا" : "or"}
-        </span>
-      </div>
-
-      {/* Signup Link */}
-      <p className={cn("text-center text-sm text-[#64748B]", isUr && "font-urdu text-base")}>
-        {isUr ? "اکاؤنٹ نہیں ہے؟ " : "Don't have an account? "}
-        <Link
-          href="/signup"
-          className="font-semibold text-[#0F5C34] hover:text-[#0A3E23] transition-colors hover:underline underline-offset-2"
-        >
-          {isUr ? "نیا اکاؤنٹ بنائیں" : "Create Account"}
-        </Link>
-      </p>
-    </form>
+    </div>
   );
 }
 
@@ -277,18 +493,8 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          {/* Heading */}
-          <div className={cn("mb-8", isUr && "text-right")}>
-            <h1 className={cn("text-3xl font-bold text-[#0F172A] mb-1.5", isUr && "font-urdu")}>
-              {isUr ? "خوش آمدید!" : "Welcome back!"}
-            </h1>
-            <p className={cn("text-[#64748B] text-sm", isUr && "font-urdu text-base")}>
-              {isUr ? "اپنے اکاؤنٹ میں سائن ان کریں" : "Sign in to access your account"}
-            </p>
-          </div>
-
           {/* Card */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8" style={{ boxShadow: "0 4px 24px rgba(15,92,52,0.07)" }}>
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-8" style={{ boxShadow: "0 4px 24px rgba(15,92,52,0.07)" }}>
             <Suspense
               fallback={
                 <div className="flex items-center justify-center h-64">
@@ -299,12 +505,12 @@ export default function LoginPage() {
                 </div>
               }
             >
-              <LoginForm />
+              <AuthForms />
             </Suspense>
           </div>
 
           <p className={cn("mt-6 text-center text-xs text-[#94A3B8]", isUr && "font-urdu text-sm")}>
-            {isUr ? "سائن ان کر کے، آپ ہماری " : "By signing in, you agree to our "}
+            {isUr ? "جاری رکھ کر، آپ ہماری " : "By continuing, you agree to our "}
             <Link href="/terms" className="underline hover:text-[#64748B]">
               {isUr ? "شرائط" : "Terms"}
             </Link>
