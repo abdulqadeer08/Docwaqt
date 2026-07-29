@@ -219,11 +219,21 @@ export function HomePageClient({ initialLiveDoctors = [] }: { initialLiveDoctors
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
-                className={cn("text-white/70 text-base md:text-lg mb-8 leading-relaxed max-w-lg", isUr && "font-urdu text-xl ml-auto")}
+                className={cn("text-white/70 text-base md:text-lg mb-3 leading-relaxed max-w-lg", isUr && "font-urdu text-xl ml-auto")}
               >
                 {isUr
                   ? "تصدیق شدہ ڈاکٹر تلاش کریں، ان کا لائیو ٹائم ٹیبل دیکھیں اور AI کے ذریعے طبی مشورہ حاصل کریں۔"
                   : "Real-time timetables. Verified doctors. One search."}
+              </motion.p>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5, delay: 0.35 }}
+                className={cn("text-white/50 text-xs md:text-sm mb-6 flex items-center gap-2", isUr && "font-urdu text-sm flex-row-reverse justify-end")}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                {isUr ? "کسی اکاؤنٹ کی ضرورت نہیں — بس تلاش کریں، ڈاکٹر چنیں، اور ملیں" : "No account needed — just search, pick a doctor, and visit"}
               </motion.p>
 
               <motion.div

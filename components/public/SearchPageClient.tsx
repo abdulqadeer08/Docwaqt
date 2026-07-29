@@ -59,6 +59,15 @@ export function SearchPageClient({
             )}
           </h1>
 
+          {/* Helper text for new users */}
+          {!hasFilters && (
+            <p className={cn("text-[#64748B] text-sm mb-5", isUr && "font-urdu text-base text-right")}>
+              {isUr 
+                ? "نیچے سرچ بار استعمال کریں — نام، بیماری، یا شہر سے تلاش کریں" 
+                : "Use the search bar below — search by name, specialty, or city"}
+            </p>
+          )}
+
           {/* Search Form */}
           <SearchPageForm 
             initialQ={q}

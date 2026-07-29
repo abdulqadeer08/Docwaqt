@@ -88,7 +88,7 @@ export function SearchPageForm({
                 isUr ? "pr-10 pl-8 text-right font-urdu text-base direction-rtl" : "pl-10 pr-8"
               )}
             >
-              <option value="">{isUr ? "تمام شہر" : "All Cities"}</option>
+              <option value="">{isUr ? "🏙 شہر منتخب کریں" : "🏙 Select City"}</option>
               {citiesList?.map((c) => (
                 <option key={c.name_en} value={c.name_en}>
                   {c.name_en}
@@ -108,7 +108,7 @@ export function SearchPageForm({
                 isUr ? "pr-10 pl-8 text-right font-urdu text-base direction-rtl" : "pl-10 pr-8"
               )}
             >
-              <option value="">{isUr ? "تمام بیماریاں" : "All Specialties"}</option>
+              <option value="">{isUr ? "🩺 بیماری منتخب کریں" : "🩺 Select Specialty"}</option>
               {SPECIALTIES.map((s) => (
                 <option key={s} value={s}>
                   {s}

@@ -18,6 +18,7 @@ export function Navbar() {
   const router   = useRouter();
   const pathname = usePathname();
   const { session, language, setLanguage, clearSession } = useAuthStore();
+  const isHomePage = pathname === "/";
 
   const [isScrolled,    setIsScrolled]    = useState(false);
   const [isMobileOpen,  setIsMobileOpen]  = useState(false);
@@ -100,43 +101,45 @@ export function Navbar() {
               </Link>
             </div>
 
-            {/* ── Desktop Search ── */}
-            <form
-              onSubmit={handleSearch}
-              className="hidden lg:flex flex-1 max-w-md mx-8"
-            >
-              <div
-                className={cn(
-                  "relative w-full rounded-full transition-all duration-300 border overflow-hidden flex items-center",
-                  searchFocused
-                    ? "border-emerald-400/50 ring-4 ring-emerald-400/10 bg-[#0F5C34]/40 shadow-inner"
-                    : "border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20"
-                )}
+            {/* ── Desktop Search (hidden on homepage since hero has its own) ── */}
+            {!isHomePage && (
+              <form
+                onSubmit={handleSearch}
+                className="hidden lg:flex flex-1 max-w-md mx-8"
               >
-                <div className="pl-4 pr-2 text-gray-400">
-                  <Search className={cn("w-4 h-4 transition-colors duration-300", searchFocused ? "text-emerald-400" : "text-white/60")} />
-                </div>
-                <input
-                  ref={searchRef}
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setSearchFocused(false)}
-                  placeholder={
-                    language === "ur"
-                      ? "ڈاکٹر یا ہسپتال..."
-                      : "Search doctors, hospitals, specialties..."
-                  }
+                <div
                   className={cn(
-                    "w-full pr-4 py-2.5 text-sm bg-transparent",
-                    "focus:outline-none text-white placeholder:text-white/50 font-medium",
-                    language === "ur" && "font-urdu text-right"
+                    "relative w-full rounded-full transition-all duration-300 border overflow-hidden flex items-center",
+                    searchFocused
+                      ? "border-emerald-400/50 ring-4 ring-emerald-400/10 bg-[#0F5C34]/40 shadow-inner"
+                      : "border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20"
                   )}
-                />
-                <button type="submit" className="hidden" />
-              </div>
-            </form>
+                >
+                  <div className="pl-4 pr-2 text-gray-400">
+                    <Search className={cn("w-4 h-4 transition-colors duration-300", searchFocused ? "text-emerald-400" : "text-white/60")} />
+                  </div>
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
+                    placeholder={
+                      language === "ur"
+                        ? "ڈاکٹر یا ہسپتال..."
+                        : "Search doctors, hospitals, specialties..."
+                    }
+                    className={cn(
+                      "w-full pr-4 py-2.5 text-sm bg-transparent",
+                      "focus:outline-none text-white placeholder:text-white/50 font-medium",
+                      language === "ur" && "font-urdu text-right"
+                    )}
+                  />
+                  <button type="submit" className="hidden" />
+                </div>
+              </form>
+            )}
 
             {/* ── Desktop Nav Links ── */}
             <nav className="hidden md:flex items-center gap-1">
@@ -158,15 +161,16 @@ export function Navbar() {
 
               <div className="w-px h-6 bg-white/20 mx-2" />
 
-              {/* Language Toggle */}
+              {/* Language Toggle — with visible label */}
               <button
                 onClick={toggleLanguage}
-                className="flex items-center justify-center w-10 h-10 rounded-xl
+                className="flex items-center gap-1.5 px-3 h-10 rounded-xl
                            text-gray-300 hover:text-white hover:bg-white/10
-                           transition-all duration-300"
+                           transition-all duration-300 text-xs font-bold"
                 title="Toggle language"
               >
-                <Globe className="w-5 h-5" />
+                <Globe className="w-4 h-4" />
+                <span>{language === "en" ? "اردو" : "EN"}</span>
               </button>
 
               {/* Auth */}
@@ -193,13 +197,22 @@ export function Navbar() {
                     </button>
                   </>
                 ) : (
-                  <Link
-                    href="/login"
-                    className="flex items-center gap-2 text-sm font-bold py-2.5 px-6 ml-2 rounded-full text-[#0A1A12] bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.3)] hover:shadow-[0_0_20px_rgba(52,211,153,0.5)] hover:-translate-y-0.5 transition-all duration-300"
-                  >
-                    <LogIn className="w-4 h-4" />
-                    <span>{language === "ur" ? "لاگ ان" : "Sign In"}</span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/search"
+                      className="flex items-center gap-2 text-sm font-bold py-2.5 px-5 rounded-full text-white bg-white/10 border border-white/20 hover:bg-white/20 hover:-translate-y-0.5 transition-all duration-300"
+                    >
+                      <Search className="w-4 h-4" />
+                      <span>{language === "ur" ? "ڈاکٹر تلاش کریں" : "Find Doctor"}</span>
+                    </Link>
+                    <Link
+                      href="/login"
+                      className="flex items-center gap-2 text-sm font-bold py-2.5 px-5 ml-1 rounded-full text-[#0A1A12] bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.3)] hover:shadow-[0_0_20px_rgba(52,211,153,0.5)] hover:-translate-y-0.5 transition-all duration-300"
+                    >
+                      <Stethoscope className="w-4 h-4" />
+                      <span>{language === "ur" ? "ڈاکٹر لاگ ان" : "Doctor Login"}</span>
+                    </Link>
+                  </>
                 )}
               </div>
             </nav>
@@ -208,9 +221,10 @@ export function Navbar() {
             <div className="flex items-center gap-2 md:hidden">
               <button
                 onClick={toggleLanguage}
-                className="p-2 rounded-full text-gray-300 hover:bg-white/10 transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-gray-300 hover:bg-white/10 transition-colors text-xs font-bold"
               >
-                <Globe className="w-5 h-5" />
+                <Globe className="w-4 h-4" />
+                <span>{language === "en" ? "اردو" : "EN"}</span>
               </button>
               <button
                 onClick={() => setIsMobileOpen(!isMobileOpen)}
@@ -293,14 +307,24 @@ export function Navbar() {
                   </button>
                 </>
               ) : (
-                <Link
-                  href="/login"
-                  onClick={() => setIsMobileOpen(false)}
-                  className="flex justify-center items-center gap-2 py-3.5 px-4 w-full rounded-2xl text-base font-bold text-[#0A1A12] bg-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.2)] transition-all"
-                >
-                  <LogIn className="w-5 h-5" />
-                  <span>{language === "ur" ? "لاگ ان" : "Sign In"}</span>
-                </Link>
+                <>
+                  <Link
+                    href="/search"
+                    onClick={() => setIsMobileOpen(false)}
+                    className="flex justify-center items-center gap-2 py-3.5 px-4 w-full rounded-2xl text-base font-bold text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-all"
+                  >
+                    <Search className="w-5 h-5" />
+                    <span>{language === "ur" ? "ڈاکٹر تلاش کریں" : "Find Doctor"}</span>
+                  </Link>
+                  <Link
+                    href="/login"
+                    onClick={() => setIsMobileOpen(false)}
+                    className="flex justify-center items-center gap-2 py-3.5 px-4 w-full rounded-2xl text-base font-bold text-[#0A1A12] bg-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.2)] transition-all"
+                  >
+                    <Stethoscope className="w-5 h-5" />
+                    <span>{language === "ur" ? "ڈاکٹر لاگ ان" : "Doctor Login"}</span>
+                  </Link>
+                </>
               )}
             </div>
           </div>

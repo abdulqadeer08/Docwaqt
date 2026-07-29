@@ -6,7 +6,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import {
   Eye, EyeOff, Mail, Lock, ArrowRight, Shield, CheckCircle2, Star,
-  User, Stethoscope, FileText, MapPin, MessageSquare
+  User, Stethoscope, FileText, MapPin, MessageSquare, Search, Info
 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cn } from "@/lib/utils";
@@ -173,16 +173,30 @@ function AuthForms() {
   return (
     <div className={cn("w-full", isUr && "direction-rtl")}>
       
+      {/* Patient guidance banner */}
+      <div className={cn("flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3.5 mb-6 animate-slide-up", isUr && "flex-row-reverse text-right")}>
+        <Info className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
+        <div>
+          <p className={cn("text-sm text-blue-800 font-medium", isUr && "font-urdu text-base")}>
+            {isUr ? "👋 ڈاکٹر تلاش کر رہے ہیں؟ آپ کو اکاؤنٹ کی ضرورت نہیں!" : "👋 Looking for a doctor? You don't need an account!"}
+          </p>
+          <Link href="/search" className={cn("inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-800 mt-1 transition-colors", isUr && "font-urdu text-base flex-row-reverse")}>
+            <Search className="w-3.5 h-3.5" />
+            {isUr ? "ابھی ڈاکٹر تلاش کریں →" : "Search Doctors Now →"}
+          </Link>
+        </div>
+      </div>
+
       <div className={cn("mb-6 text-center lg:text-left", isUr && "lg:text-right")}>
         <h1 className={cn("text-2xl sm:text-3xl font-bold text-[#0F172A] mb-1.5", isUr && "font-urdu")}>
           {activeTab === "login" 
-            ? (isUr ? "خوش آمدید!" : "Welcome back!") 
-            : (isUr ? "اکاؤنٹ بنائیں" : "Create Account")}
+            ? (isUr ? "ڈاکٹر پورٹل" : "Doctor Portal") 
+            : (isUr ? "اپنی پریکٹس رجسٹر کریں" : "Register Your Practice")}
         </h1>
         <p className={cn("text-[#64748B] text-sm", isUr && "font-urdu text-base")}>
           {activeTab === "login" 
-            ? (isUr ? "اپنے اکاؤنٹ میں سائن ان کریں" : "Sign in to access your account")
-            : (isUr ? "ڈاکٹر کے طور پر رجسٹر کریں" : "Register as a Doctor")}
+            ? (isUr ? "یہ لاگ ان صرف ڈاکٹرز کے لیے ہے۔ مریض بغیر اکاؤنٹ کے ڈاکٹر تلاش کر سکتے ہیں۔" : "This login is for healthcare professionals. Patients can search doctors without an account.")
+            : (isUr ? "بطور ڈاکٹر رجسٹر ہوں — ایڈمن کی منظوری کے بعد آپ کا اکاؤنٹ فعال ہو جائے گا" : "Register as a verified doctor — your account will be activated after admin approval")}
         </p>
       </div>
 
@@ -202,13 +216,14 @@ function AuthForms() {
         <button
           onClick={() => { setActiveTab("signup"); setSuccessMsg(null); }}
           className={cn(
-            "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-300 relative",
+            "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-300 relative flex items-center justify-center gap-1.5",
             activeTab === "signup"
               ? "bg-white text-[#0F5C34] shadow-sm border border-[#E2E8F0]"
               : "text-[#64748B] hover:text-[#334155] hover:bg-black/5"
           )}
         >
-          {isUr ? "نیا اکاؤنٹ بنائیں" : "Sign Up"}
+          <Stethoscope className="w-3.5 h-3.5" />
+          {isUr ? "نیا اکاؤنٹ (ڈاکٹرز)" : "Sign Up (Doctors)"}
         </button>
       </div>
 
