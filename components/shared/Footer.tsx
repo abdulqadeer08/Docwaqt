@@ -24,10 +24,11 @@ export function Footer() {
   const pathname = usePathname();
   const { language } = useAuthStore();
   const isUr = language === "ur";
-  const isAdmin = pathname?.startsWith("/admin");
+
+  if (pathname && pathname.startsWith("/admin")) return null;
 
   return (
-    <footer className={cn("bg-[#062619] border-t border-white/10 relative z-20 transition-all duration-300", isAdmin && "lg:ml-64")}>
+    <footer className="bg-[#062619] border-t border-white/10">
       {/* Main footer content */}
       <div className="container-custom py-12 md:py-16">
         <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8", isUr && "text-right")}>

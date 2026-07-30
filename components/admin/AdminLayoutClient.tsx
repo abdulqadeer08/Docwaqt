@@ -191,10 +191,16 @@ export function AdminLayoutClient({
       </aside>
 
       {/* ── Main Content Area ── */}
-      <div className={cn("flex-1 pt-20 transition-all duration-300 relative z-10", isCollapsed ? "lg:ml-20" : "lg:ml-64")}>
-        <div className="p-4 sm:p-6 lg:p-8 w-full">
+      <div className={cn("flex-1 pt-20 transition-all duration-300 relative z-10 flex flex-col min-h-screen", isCollapsed ? "lg:ml-20" : "lg:ml-64")}>
+        <div className="p-4 sm:p-6 lg:p-8 w-full flex-1">
           {children}
         </div>
+        
+        {/* Dedicated Admin Footer */}
+        <footer className="mt-auto py-5 px-6 lg:px-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/40 bg-[#050E1A]/80 backdrop-blur-md">
+          <p>© {new Date().getFullYear()} DoctorWaqt Admin Panel. All rights reserved.</p>
+          <p className="flex items-center gap-1">Made with <span className="text-red-500">❤️</span> in Pakistan 🇵🇰</p>
+        </footer>
       </div>
     </div>
   );
