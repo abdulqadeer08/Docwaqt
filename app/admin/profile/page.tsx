@@ -31,7 +31,8 @@ export default async function DoctorProfilePage() {
   const { data: cities } = await supabase
     .from("cities")
     .select("id, name_en")
-    .order("name_en");
+    .order("name_en")
+    .range(0, 999);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">

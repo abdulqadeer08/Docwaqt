@@ -55,7 +55,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
   const [doctorsResult, citiesResult] = await Promise.all([
     query as any,
-    supabase.from("cities").select("name_en").order("name_en")
+    supabase.from("cities").select("name_en").order("name_en").range(0, 999)
   ]);
 
   const { data: doctors, error } = doctorsResult;

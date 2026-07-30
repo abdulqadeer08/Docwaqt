@@ -50,7 +50,7 @@ function AuthForms() {
   useEffect(() => {
     const fetchCities = async () => {
       const supabase = createClient();
-      const { data } = await supabase.from("cities").select("id, name_en").order("name_en");
+      const { data } = await supabase.from("cities").select("id, name_en").order("name_en").range(0, 999);
       if (data) setCities(data);
     };
     fetchCities();

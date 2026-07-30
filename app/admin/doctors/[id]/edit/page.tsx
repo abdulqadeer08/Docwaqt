@@ -21,7 +21,8 @@ export default async function EditDoctorPage({
     supabase
       .from("cities")
       .select("id, name_en")
-      .order("name_en"),
+      .order("name_en")
+      .range(0, 999),
   ]);
 
   if (!doctor) notFound();
