@@ -18,8 +18,6 @@ export function Navbar() {
   const pathname = usePathname();
   const { session, language, setLanguage, clearSession } = useAuthStore();
 
-  if (pathname && pathname.startsWith("/admin")) return null;
-
   const isHomePage = pathname === "/";
 
   const [isScrolled,    setIsScrolled]    = useState(false);
