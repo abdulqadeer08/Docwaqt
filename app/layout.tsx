@@ -71,6 +71,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
+import { ThemeProvider } from "@/components/shared/ThemeProvider";
+
 export default function RootLayout({
   children,
 }: {
@@ -81,15 +83,17 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
       </head>
-      <body className="antialiased bg-[#F8FAFC] font-sans">
+      <body className="antialiased bg-[#F8FAFC] dark:bg-[#07111E] text-[#0F172A] dark:text-[#F8FAFC] font-sans transition-colors duration-300">
         <NextTopLoader color="#10b981" showSpinner={false} height={3} shadow="0 0 10px #10b981,0 0 5px #10b981" />
-        <AuthProvider>
-          <Navbar />
-          <main className="min-h-[calc(100vh-64px)]">{children}</main>
-          <Footer />
-          <AIChatbot />
-          <Toaster richColors position="bottom-right" />
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <Navbar />
+            <main className="min-h-[calc(100vh-64px)]">{children}</main>
+            <Footer />
+            <AIChatbot />
+            <Toaster richColors position="bottom-right" />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

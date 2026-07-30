@@ -39,6 +39,17 @@
   --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.dark {
+  --bg:              #07111E;
+  --bg-alt:          #0F1E2E;
+  --card:            #0D1B2A;
+  --text:            #F8FAFC;
+  --text-secondary:  #CBD5E1;
+  --muted:           #94A3B8;
+  --border:          rgba(255, 255, 255, 0.1);
+  --border-strong:   rgba(255, 255, 255, 0.2);
+}
+
 /* ─── Base Styles ─── */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
@@ -51,10 +62,30 @@
   }
 
   body {
-    @apply bg-[#F8FAFC] text-[#0F172A];
+    @apply bg-[#F8FAFC] dark:bg-[#07111E] text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-300;
     font-family: 'Plus Jakarta Sans', sans-serif;
     min-height: 100vh;
     line-height: 1.6;
+  }
+
+  .dark .card {
+    background-color: #0D1B2A;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #F8FAFC;
+  }
+
+  .dark .input-base {
+    background-color: #0F1E2E;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #F8FAFC;
+  }
+
+  .dark .section-title {
+    color: #F8FAFC;
+  }
+
+  .dark .section-subtitle {
+    color: #94A3B8;
   }
 
   h1, h2, h3, h4, h5, h6 {

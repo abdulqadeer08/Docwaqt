@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, Menu, X, Globe, LogIn, LogOut, User, Stethoscope, ArrowLeft } from "lucide-react";
+import { Search, Menu, X, Globe, LogIn, LogOut, User, Stethoscope, ArrowLeft, Sun, Moon } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useThemeStore } from "@/store/useThemeStore";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ export function Navbar() {
   const router   = useRouter();
   const pathname = usePathname();
   const { session, language, setLanguage, clearSession } = useAuthStore();
+  const { theme, toggleTheme } = useThemeStore();
 
   const isHomePage = pathname === "/";
 
@@ -173,6 +175,21 @@ export function Navbar() {
                 <span>{language === "en" ? "اردو" : "EN"}</span>
               </button>
 
+              {/* Theme Toggle (Dark / Light mode) */}
+              <button
+                onClick={toggleTheme}
+                className="flex items-center justify-center w-10 h-10 rounded-xl
+                           text-gray-300 hover:text-amber-300 hover:bg-white/10
+                           transition-all duration-300"
+                title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              >
+                {theme === "dark" ? (
+                  <Sun className="w-4 h-4 text-amber-400 animate-scale-in" />
+                ) : (
+                  <Moon className="w-4 h-4 text-emerald-300 animate-scale-in" />
+                )}
+              </button>
+
               {/* Auth */}
               <div className="flex items-center gap-2 pl-2">
                 {session ? (
@@ -219,6 +236,13 @@ export function Navbar() {
 
             {/* ── Mobile Menu Button ── */}
             <div className="flex items-center gap-2 md:hidden">
+              <button
+                onClick={toggleTheme}
+                className="flex items-center justify-center p-2 rounded-full text-gray-300 hover:bg-white/10 transition-colors"
+                title="Toggle Dark Mode"
+              >
+                {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-emerald-300" />}
+              </button>
               <button
                 onClick={toggleLanguage}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-gray-300 hover:bg-white/10 transition-colors text-xs font-bold"
