@@ -47,7 +47,11 @@ export function AIChatbot() {
   
   // Voice states
   const [recordingTime, setRecordingTime] = useState(0);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const speechRecognitionRef = useRef<any>(null);
+  const isRecordingRef = useRef(false);
+  const accumulatedTranscriptRef = useRef("");
   const audioChunksRef = useRef<BlobPart[]>([]);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -220,67 +224,153 @@ export function AIChatbot() {
 
   // Voice Recording Toggle
   const toggleRecording = async () => {
+    setVoiceError(null);
     if (isRecording) {
+      isRecordingRef.current = false;
+      // Stop Web Speech Recognition if active
+      if (speechRecognitionRef.current) {
+        try { speechRecognitionRef.current.stop(); } catch (e) {}
+        speechRecognitionRef.current = null;
+      }
+      // Stop MediaRecorder if active
       if (mediaRecorderRef.current) {
-        mediaRecorderRef.current.stop();
+        try { mediaRecorderRef.current.stop(); } catch (e) {}
       }
       setIsRecording(false);
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
       setRecordingTime(0);
-    } else {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = mediaRecorder;
-        audioChunksRef.current = [];
+      return;
+    }
 
-        mediaRecorder.ondataavailable = (event) => {
-          if (event.data.size > 0) {
-            audioChunksRef.current.push(event.data);
+    const SpeechRecognition = typeof window !== "undefined" && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+
+    if (SpeechRecognition) {
+      try {
+        const recognition = new SpeechRecognition();
+        speechRecognitionRef.current = recognition;
+        isRecordingRef.current = true;
+        accumulatedTranscriptRef.current = "";
+
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        // Universal supported locale tag (navigator.language || 'en-US') for 100% browser compatibility & Roman text output
+        recognition.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
+
+        recognition.onresult = (event: any) => {
+          let fullText = "";
+          // Loop from i = 0 to retain ALL sentences across all pauses
+          for (let i = 0; i < event.results.length; i++) {
+            fullText += event.results[i][0].transcript + " ";
+          }
+          const cleanText = fullText.replace(/\s+/g, " ").trim();
+          if (cleanText) {
+            accumulatedTranscriptRef.current = cleanText;
+            setInputValue(cleanText);
           }
         };
 
-        mediaRecorder.onstop = async () => {
-          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          const reader = new FileReader();
-          reader.readAsDataURL(audioBlob);
-          reader.onloadend = async () => {
-            const base64Audio = (reader.result as string).split(',')[1];
-            setLoading(true);
+        recognition.onerror = (event: any) => {
+          console.error("Speech recognition error:", event.error);
+          if (event.error === "language-not-supported") {
             try {
-              const res = await fetch("/api/transcribe", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ base64Audio, mimeType: 'audio/webm' }),
-              });
-              const data = await res.json();
-              if (data.text) {
-                // Send transcribed text automatically
-                handleSendMessage(data.text);
-              } else {
-                alert("Voice note samajh nahi aayi. Please try again.");
-                setLoading(false);
-              }
-            } catch (e) {
-              console.error(e);
-              alert("Network error processing voice note.");
-              setLoading(false);
-            }
-          };
-          
-          stream.getTracks().forEach(track => track.stop());
+              recognition.lang = "en-US";
+              recognition.start();
+              return;
+            } catch (e) {}
+          }
+          if (event.error === "not-allowed") {
+            isRecordingRef.current = false;
+            setIsRecording(false);
+            if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+            setRecordingTime(0);
+            setVoiceError("Microphone access denied or unavailable. Please check your browser permissions.");
+          }
         };
 
-        mediaRecorder.start();
+        recognition.onend = () => {
+          // If user hasn't clicked stop button, auto-restart to prevent auto-pause cutoff
+          if (isRecordingRef.current) {
+            try {
+              recognition.start();
+              return;
+            } catch (e) {}
+          }
+
+          setIsRecording(false);
+          if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+          setRecordingTime(0);
+          const finalText = (accumulatedTranscriptRef.current || inputValue).trim();
+          if (finalText) {
+            handleSendMessage(finalText);
+          } else if (!voiceError) {
+            setVoiceError("Sorry, I couldn't understand that. Please try again or type your message.");
+          }
+        };
+
+        recognition.start();
         setIsRecording(true);
         setRecordingTime(0);
         timerIntervalRef.current = setInterval(() => {
           setRecordingTime(prev => prev + 1);
         }, 1000);
+        return;
       } catch (err) {
-        console.error("Microphone access denied", err);
-        alert("Microphone access denied. Please allow microphone permissions.");
+        console.warn("SpeechRecognition init failed, falling back to MediaRecorder", err);
       }
+    }
+
+    // Fallback: Native MediaRecorder + API
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = async () => {
+          const base64Audio = (reader.result as string).split(',')[1];
+          setLoading(true);
+          try {
+            const res = await fetch("/api/transcribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ base64Audio, mimeType: 'audio/webm' }),
+            });
+            const data = await res.json();
+            if (data.text && data.text.trim().length > 0) {
+              handleSendMessage(data.text.trim());
+            } else {
+              setVoiceError("Sorry, I couldn't understand that. Please try again or type your message.");
+              setLoading(false);
+            }
+          } catch (e) {
+            console.error(e);
+            setVoiceError("Sorry, I couldn't understand that. Please try again or type your message.");
+            setLoading(false);
+          }
+        };
+        
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+      setRecordingTime(0);
+      timerIntervalRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+    } catch (err) {
+      console.error("Microphone access denied or error", err);
+      setVoiceError("Microphone access denied or unavailable. Please check your browser permissions.");
     }
   };
 
@@ -453,6 +543,14 @@ export function AIChatbot() {
 
             {/* Input form */}
             <div className="bg-white border-t border-[#E2E8F0] p-3 flex flex-col gap-2">
+              {voiceError && (
+                <div className="bg-red-50 text-red-600 text-xs px-3 py-2 rounded-xl flex items-center justify-between border border-red-100">
+                  <span>{voiceError}</span>
+                  <button type="button" onClick={() => setVoiceError(null)} className="p-0.5 hover:bg-red-100 rounded-md">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
               {selectedFile && (
                 <div className="relative flex items-center bg-[#F8FAFC] rounded-xl border border-gray-200 shadow-sm p-2 ml-2 w-max pr-8">
                   {selectedFile.type === "image" ? (
@@ -498,7 +596,7 @@ export function AIChatbot() {
                   <button
                     type="button"
                     onClick={toggleRecording}
-                    title={isRecording ? "Stop Recording" : "Voice Note bhejein"}
+                    title={isRecording ? "Stop Recording" : "Voice Note bhejein (Pakistani Roman Urdu)"}
                     className={`flex items-center justify-center p-2.5 rounded-xl transition-all ${
                       isRecording 
                         ? "bg-red-50 text-red-500 border border-red-200 animate-pulse w-20" 

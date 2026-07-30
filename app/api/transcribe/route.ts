@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
     
     const result = await model.generateContent([
-      "Please transcribe the following audio exactly as spoken. If it's Roman Urdu, transcribe as Roman Urdu. If it's Urdu, transcribe as Urdu. Do not add any extra conversational text or translation. Just return the pure transcribed text.",
+      "Please transcribe the following audio speech accurately. Auto-detect the spoken language (Urdu, Roman Urdu, or English). Transcribe Roman Urdu as Roman Urdu, Urdu script as Urdu, and English as English. Do not add any conversational commentary, notes, or translations. Output ONLY the raw transcribed text.",
       {
         inlineData: {
           data: base64Audio,
@@ -27,9 +27,9 @@ export async function POST(req: Request) {
     ]);
     
     const response = await result.response;
-    const text = response.text();
+    const text = response.text()?.trim() || "";
     
-    return NextResponse.json({ text: text.trim() });
+    return NextResponse.json({ text });
   } catch (error: any) {
     console.error("Transcription error:", error);
     return NextResponse.json({ error: error.message || "Failed to transcribe" }, { status: 500 });
