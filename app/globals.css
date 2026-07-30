@@ -46,8 +46,8 @@
   --text:            #F8FAFC;
   --text-secondary:  #CBD5E1;
   --muted:           #94A3B8;
-  --border:          rgba(255, 255, 255, 0.1);
-  --border-strong:   rgba(255, 255, 255, 0.2);
+  --border:          rgba(255, 255, 255, 0.12);
+  --border-strong:   rgba(255, 255, 255, 0.25);
 }
 
 /* ─── Base Styles ─── */
@@ -68,24 +68,77 @@
     line-height: 1.6;
   }
 
-  .dark .card {
-    background-color: #0D1B2A;
-    border-color: rgba(255, 255, 255, 0.1);
-    color: #F8FAFC;
+  /* ── Dark Mode Global Overrides ── */
+  .dark body {
+    background-color: #07111E !important;
+    color: #F8FAFC !important;
   }
 
-  .dark .input-base {
-    background-color: #0F1E2E;
-    border-color: rgba(255, 255, 255, 0.15);
-    color: #F8FAFC;
+  .dark .card,
+  .dark .doctor-card,
+  .dark .stat-card,
+  .dark .specialty-card {
+    background-color: #0D1B2A !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #F8FAFC !important;
+  }
+
+  .dark .input-base,
+  .dark select.input-base,
+  .dark textarea.input-base {
+    background-color: #0F1E2E !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    color: #F8FAFC !important;
+  }
+
+  .dark .input-base::placeholder {
+    color: #64748B !important;
+  }
+
+  .dark .btn-secondary {
+    background-color: #0F1E2E !important;
+    color: #34D399 !important;
+    border-color: rgba(52, 211, 153, 0.3) !important;
+  }
+
+  .dark .btn-secondary:hover {
+    background-color: rgba(52, 211, 153, 0.15) !important;
   }
 
   .dark .section-title {
-    color: #F8FAFC;
+    color: #F8FAFC !important;
   }
 
   .dark .section-subtitle {
-    color: #94A3B8;
+    color: #94A3B8 !important;
+  }
+
+  .dark .bg-white {
+    background-color: #0D1B2A !important;
+  }
+
+  .dark .bg-[#F8FAFC] {
+    background-color: #07111E !important;
+  }
+
+  .dark .text-[#0F172A],
+  .dark .text-gray-900,
+  .dark .text-gray-800,
+  .dark .text-gray-700 {
+    color: #F8FAFC !important;
+  }
+
+  .dark .text-[#64748B],
+  .dark .text-gray-600,
+  .dark .text-gray-500 {
+    color: #94A3B8 !important;
+  }
+
+  .dark .border-[#E2E8F0],
+  .dark .border-gray-100,
+  .dark .border-gray-200,
+  .dark .border-gray-300 {
+    border-color: rgba(255, 255, 255, 0.1) !important;
   }
 
   h1, h2, h3, h4, h5, h6 {
