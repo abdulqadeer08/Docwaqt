@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/",          label: "Home",        labelUr: "ہوم" },
-  { href: "/search",    label: "Find Doctor", labelUr: "ڈاکٹر تلاش کریں" },
   { href: "/about",     label: "About Us",    labelUr: "ہمارے بارے میں" },
 ];
 
@@ -18,6 +17,9 @@ export function Navbar() {
   const router   = useRouter();
   const pathname = usePathname();
   const { session, language, setLanguage, clearSession } = useAuthStore();
+
+  if (pathname && pathname.startsWith("/admin")) return null;
+
   const isHomePage = pathname === "/";
 
   const [isScrolled,    setIsScrolled]    = useState(false);
@@ -200,14 +202,14 @@ export function Navbar() {
                   <>
                     <Link
                       href="/search"
-                      className="flex items-center gap-2 text-sm font-bold py-2.5 px-5 rounded-full text-white bg-white/10 border border-white/20 hover:bg-white/20 hover:-translate-y-0.5 transition-all duration-300"
+                      className="group flex items-center gap-2 text-sm font-bold py-2.5 px-5 rounded-xl text-white bg-gradient-to-r from-emerald-600/30 to-teal-600/30 border border-emerald-400/40 hover:border-emerald-400 hover:bg-emerald-500/20 hover:scale-105 shadow-[0_0_15px_rgba(16,185,129,0.15)] transition-all duration-300"
                     >
-                      <Search className="w-4 h-4" />
+                      <Search className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" />
                       <span>{language === "ur" ? "ڈاکٹر تلاش کریں" : "Find Doctor"}</span>
                     </Link>
                     <Link
                       href="/login"
-                      className="flex items-center gap-2 text-sm font-bold py-2.5 px-5 ml-1 rounded-full text-[#0A1A12] bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.3)] hover:shadow-[0_0_20px_rgba(52,211,153,0.5)] hover:-translate-y-0.5 transition-all duration-300"
+                      className="flex items-center gap-2 text-sm font-bold py-2.5 px-5 ml-1 rounded-xl text-[#0A1A12] bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_20px_rgba(52,211,153,0.35)] hover:scale-105 transition-all duration-300"
                     >
                       <Stethoscope className="w-4 h-4" />
                       <span>{language === "ur" ? "ڈاکٹر لاگ ان" : "Doctor Login"}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Stethoscope, MapPin, Mail, Phone, Facebook, Twitter, Instagram } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cn } from "@/lib/utils";
@@ -20,8 +21,11 @@ const FOOTER_LINKS = {
 };
 
 export function Footer() {
+  const pathname = usePathname();
   const { language } = useAuthStore();
   const isUr = language === "ur";
+
+  if (pathname && pathname.startsWith("/admin")) return null;
 
   return (
     <footer className="bg-[#062619] border-t border-white/10">
