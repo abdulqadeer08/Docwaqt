@@ -39,6 +39,7 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
   });
 
   const [qualInput, setQualInput] = useState("");
+  const [customCityName, setCustomCityName] = useState("");
 
   const update = (field: string, value: any) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -70,6 +71,9 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
     // Validation
     if (!form.full_name.trim()) return setError("Doctor name is required.");
     if (!form.city_id) return setError("City selection is required.");
+    if (form.city_id === "other" && !customCityName.trim()) {
+      return setError("Please enter your custom city name.");
+    }
 
     setLoading(true);
     try {
@@ -77,6 +81,9 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
       formData.append("full_name", form.full_name.trim());
       formData.append("specialty", form.specialty);
       formData.append("city_id", form.city_id);
+      if (form.city_id === "other") {
+        formData.append("custom_city_name", customCityName.trim());
+      }
       if (form.experience_years) formData.append("experience_years", form.experience_years);
       if (form.pmdc_number) formData.append("pmdc_number", form.pmdc_number.trim());
       if (form.photo_url) formData.append("photo_url", form.photo_url.trim());
@@ -213,7 +220,21 @@ export function DoctorForm({ cities, mode, initialData, isSuperAdmin = true }: D
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>{c.name_en}</option>
               ))}
+              <option value="other">➕ Add Other City (شہر کا نام یہاں لکھیں)</option>
             </select>
+            {form.city_id === "other" && (
+              <div className="mt-2">
+                <input
+                  type="text"
+                  required
+                  value={customCityName}
+                  onChange={(e) => setCustomCityName(e.target.value)}
+                  placeholder="Enter custom city name (e.g. Skardu, Hunza)"
+                  className="input-base text-sm"
+                  disabled={loading}
+                />
+              </div>
+            )}
           </div>
         </div>
 

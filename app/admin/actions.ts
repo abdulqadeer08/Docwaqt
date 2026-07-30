@@ -6,7 +6,35 @@ import { redirect } from "next/navigation";
 
 
 
-// ── Doctors ───────────────────────────────────────────────────────────────────
+// ── Helper to resolve city_id (or create custom city if selected) ──
+async function resolveCityId(supabase: any, rawCityId: string, customCityName?: string): Promise<string> {
+  if (rawCityId === "other" && customCityName && customCityName.trim()) {
+    const trimmed = customCityName.trim();
+    // Check if city already exists (case-insensitive)
+    const { data: existing } = await supabase
+      .from("cities")
+      .select("id")
+      .ilike("name_en", trimmed)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      return existing[0].id;
+    }
+
+    // Insert new custom city
+    const { data: newCity, error } = await supabase
+      .from("cities")
+      .insert([{ name_en: trimmed }])
+      .select("id")
+      .single();
+
+    if (error || !newCity) {
+      throw new Error(error?.message || "Failed to add new city.");
+    }
+    return newCity.id;
+  }
+  return rawCityId;
+}
 
 export async function createDoctor(formData: FormData) {
   const supabase = createServiceClient();
@@ -14,28 +42,37 @@ export async function createDoctor(formData: FormData) {
   const qualifications = formData.getAll("qualifications[]") as string[];
   const languages = formData.getAll("languages[]") as string[];
 
-  const payload = {
-    full_name: formData.get("full_name") as string,
-    specialty: formData.get("specialty") as string,
-    city_id: formData.get("city_id") as string,
-    experience_years: formData.get("experience_years") ? parseInt(formData.get("experience_years") as string) : null,
-    pmdc_number: (formData.get("pmdc_number") as string) || null,
-    photo_url: (formData.get("photo_url") as string) || null,
-    is_verified: formData.get("is_verified") === "true",
-    qualifications,
-    languages,
-  };
+  try {
+    const rawCityId = formData.get("city_id") as string;
+    const customCityName = formData.get("custom_city_name") as string;
+    const resolvedCityId = await resolveCityId(supabase, rawCityId, customCityName);
 
-  const { error } = await supabase.from("doctors").insert(payload);
-  if (error) {
-    if (error.message.includes("pmdc_number")) {
-      return { error: "Yeh PMDC number pehle se registered hai." };
+    const payload = {
+      full_name: formData.get("full_name") as string,
+      specialty: formData.get("specialty") as string,
+      city_id: resolvedCityId,
+      experience_years: formData.get("experience_years") ? parseInt(formData.get("experience_years") as string) : null,
+      pmdc_number: (formData.get("pmdc_number") as string) || null,
+      photo_url: (formData.get("photo_url") as string) || null,
+      is_verified: formData.get("is_verified") === "true",
+      qualifications,
+      languages,
+    };
+
+    const { error } = await supabase.from("doctors").insert(payload);
+    if (error) {
+      if (error.message.includes("pmdc_number")) {
+        return { error: "Yeh PMDC number pehle se registered hai." };
+      }
+      return { error: error.message };
     }
-    return { error: error.message };
-  }
 
-  revalidatePath("/admin/doctors");
-  return { success: true };
+    revalidatePath("/admin/doctors");
+    revalidatePath("/search");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Failed to create doctor." };
+  }
 }
 
 export async function updateDoctor(id: string, formData: FormData) {
@@ -45,35 +82,44 @@ export async function updateDoctor(id: string, formData: FormData) {
   const languages = formData.getAll("languages[]") as string[];
   const is_verified = formData.get("is_verified") === "true";
 
-  const payload = {
-    full_name: formData.get("full_name") as string,
-    specialty: formData.get("specialty") as string,
-    city_id: formData.get("city_id") as string,
-    experience_years: formData.get("experience_years") ? parseInt(formData.get("experience_years") as string) : null,
-    pmdc_number: (formData.get("pmdc_number") as string) || null,
-    photo_url: (formData.get("photo_url") as string) || null,
-    is_verified,
-    qualifications,
-    languages,
-  };
+  try {
+    const rawCityId = formData.get("city_id") as string;
+    const customCityName = formData.get("custom_city_name") as string;
+    const resolvedCityId = await resolveCityId(supabase, rawCityId, customCityName);
 
-  // Get existing doctor to check user_id
-  const { data: existingDoc } = await supabase.from("doctors").select("user_id, is_verified").eq("id", id).single();
+    const payload = {
+      full_name: formData.get("full_name") as string,
+      specialty: formData.get("specialty") as string,
+      city_id: resolvedCityId,
+      experience_years: formData.get("experience_years") ? parseInt(formData.get("experience_years") as string) : null,
+      pmdc_number: (formData.get("pmdc_number") as string) || null,
+      photo_url: (formData.get("photo_url") as string) || null,
+      is_verified,
+      qualifications,
+      languages,
+    };
 
-  const { error } = await supabase.from("doctors").update(payload).eq("id", id);
-  if (error) return { error: error.message };
+    // Get existing doctor to check user_id
+    const { data: existingDoc } = await supabase.from("doctors").select("user_id, is_verified").eq("id", id).single();
 
-  // Grant role if verified and user_id exists
-  if (is_verified && existingDoc?.user_id && !existingDoc.is_verified) {
-    await supabase.from("user_roles").upsert({
-      user_id: existingDoc.user_id,
-      role: "doctor_admin"
-    }, { onConflict: "user_id" });
+    const { error } = await supabase.from("doctors").update(payload).eq("id", id);
+    if (error) return { error: error.message };
+
+    // Grant role if verified and user_id exists
+    if (is_verified && existingDoc?.user_id && !existingDoc.is_verified) {
+      await supabase.from("user_roles").upsert({
+        user_id: existingDoc.user_id,
+        role: "doctor_admin"
+      }, { onConflict: "user_id" });
+    }
+
+    revalidatePath("/admin/doctors");
+    revalidatePath("/admin/profile");
+    revalidatePath("/search");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Failed to update doctor." };
   }
-
-  revalidatePath("/admin/doctors");
-  revalidatePath("/admin/profile");
-  return { success: true };
 }
 
 export async function deleteDoctor(id: string) {

@@ -36,6 +36,7 @@ function AuthForms() {
   const [signupSpecialty, setSignupSpecialty] = useState("");
   const [signupPmdc, setSignupPmdc] = useState("");
   const [signupCityId, setSignupCityId] = useState("");
+  const [signupCustomCityName, setSignupCustomCityName] = useState("");
   const [signupMessage, setSignupMessage] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [signupConfirm, setSignupConfirm] = useState("");
@@ -133,6 +134,9 @@ function AuthForms() {
     if (!signupSpecialty.trim() || !signupPmdc.trim() || !signupCityId) {
       return setSignupError("All doctor information is required.");
     }
+    if (signupCityId === "other" && !signupCustomCityName.trim()) {
+      return setSignupError("Please enter your city name.");
+    }
 
     setSignupLoading(true);
     try {
@@ -146,6 +150,7 @@ function AuthForms() {
           specialty: signupSpecialty.trim(),
           pmdc_number: signupPmdc.trim(),
           city_id: signupCityId,
+          custom_city_name: signupCustomCityName.trim(),
           request_message: signupMessage.trim(),
         }),
       });
@@ -360,8 +365,22 @@ function AuthForms() {
                 <select value={signupCityId} onChange={(e) => setSignupCityId(e.target.value)} required className="input-base pl-9 appearance-none bg-white" disabled={signupLoading}>
                   <option value="">— Select City —</option>
                   {cities.map((c) => <option key={c.id} value={c.id}>{c.name_en}</option>)}
+                  <option value="other">➕ Add Other City (شہر کا نام یہاں لکھیں)</option>
                 </select>
               </div>
+              {signupCityId === "other" && (
+                <div className="mt-2">
+                  <input
+                    type="text"
+                    required
+                    value={signupCustomCityName}
+                    onChange={(e) => setSignupCustomCityName(e.target.value)}
+                    placeholder="Enter city name (e.g. Skardu, Hunza)"
+                    className="input-base text-xs"
+                    disabled={signupLoading}
+                  />
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-sm font-semibold text-[#334155] mb-1.5">Message for Admin <span className="text-[#94A3B8] font-normal">(Optional)</span></label>
